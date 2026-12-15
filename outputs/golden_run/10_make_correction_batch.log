@@ -1,0 +1,36 @@
+# make_correction_batch.py
+# run on 2026-12-14 06:32 UTC
+SIMULATED correction batch (announced): some 2025 detections change from type 0 to type 2.
+  source file            viirs-jpss1_2025_Australia.csv
+  static heat squares    86 squares of 0.01 degree with 10 type-2 rows or more
+  rows in the correction 584 (type 0 in NASA's file, type 2 in ours)
+
+The 5 squares with the most corrected rows:
+square lat  square lon  type-2 rows (NASA)  rows we correct
+----------  ----------  ------------------  ---------------
+-22.04      146.36      21                  147            
+-23.30      148.33      303                 86             
+-20.54      147.78      15                  47             
+-22.03      146.36      15                  42             
+-33.00      137.60      42                  20             
+
+Corrected rows per month:
+month    rows
+-------  ----
+2025-01  70  
+2025-02  38  
+2025-03  54  
+2025-04  88  
+2025-05  42  
+2025-06  34  
+2025-07  36  
+2025-08  67  
+2025-09  58  
+2025-10  49  
+2025-11  29  
+2025-12  19  
+
+written: data/landing/corrections/SIMULATED_correction_2025_type.csv  (48,128 bytes, sha256 b3e1978c3ce11ca9...)
+manifest: batch corr_2025_SIMULATED, load order 5, marked SIMULATED
+next:  python scripts/06_demo_2_merge_audit.py
+(saved in outputs/demos/demo_2_correction_file.txt)

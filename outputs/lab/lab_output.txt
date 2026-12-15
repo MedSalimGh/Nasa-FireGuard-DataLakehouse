@@ -1,0 +1,134 @@
+# concept_lab.py
+# run on 2026-12-14 01:02 UTC
+
+==============================================================================
+1. Write two batches. A Delta table = Parquet files + a transaction log
+==============================================================================
+table version: 1 (one version per write) | data files: 2
+    _batch_id=b1/part-00000-a66cb244-1142-424b-a7e7-80bb43599c56-c000.snappy.parquet
+    _batch_id=b2/part-00000-20b1ca37-5c94-4cfb-98db-7947d0aca8e3-c000.snappy.parquet
+    _delta_log/00000000000000000000.json
+    _delta_log/00000000000000000001.json
+detection_id  satellite  frp    confidence  row_hash                          _batch_id
+------------  ---------  -----  ----------  --------------------------------  ---------
+1             N20        5.00   nominal     ca8a866a196a95e7f7aca0cab141630f  b1       
+2             N20        12.50  high        f8bb698271521393cc6eaf1dbcdd5191  b1       
+3             N20        0.90   low         3aec1ad354abaf868c6447b2a167ad78  b1       
+4             N20        7.20   nominal     f523f2f1d9b406745e7d0df9d20fe477  b2       
+5             N20        3.30   nominal     637c8fbcbb622262f2ba5e0f920d2668  b2       
+  [ok] 5 rows after 2 batches, version 1
+
+==============================================================================
+2. Schema evolution (question A): batch b3 brings 2 new columns, instrument and type
+==============================================================================
+WITHOUT schema_mode: refused -> SchemaMismatchError: Cannot cast schema, number of fields does not match: 8 vs 6
+  [ok] a write with new columns is refused by default
+WITH schema_mode="merge": accepted. The table has 2 more columns.
+_batch_id  n_rows  type_known  type_null
+---------  ------  ----------  ---------
+b1         3       0           3        
+b2         2       0           2        
+b3         1       1           0        
+  [ok] old batches have NULL in the new column
+NULL means 'not known'. It is not the value '0'. avg() and count(type) skip the NULLs.
+
+==============================================================================
+3. Question B: a later batch (b4) has 2 columns fewer than the table
+==============================================================================
+plain append refused -> SchemaMismatchError: Cannot cast schema, number of fields does not match: 6 vs 8
+result: accepted with schema_mode="merge": the missing columns are filled with NULL
+detection_id  _batch_id  instrument  type
+------------  ---------  ----------  ----
+6             b3         VIIRS       0   
+7             b4         NULL        NULL
+  [ok] the batch with fewer columns is in the table, with NULL
+
+==============================================================================
+4. MERGE (question D): update the rows that changed, insert the new ones, leave the rest
+==============================================================================
+MERGE metrics: {'num_source_rows': 3, 'num_target_rows_inserted': 1, 'num_target_rows_updated': 1, 'num_target_rows_copied': 2, 'num_target_rows_deleted': 0, 'num_output_rows': 4, 'num_target_files_added': 2, 'num_target_files_removed': 1}
+  [ok] 1 row updated, 1 row inserted, the unchanged row is not updated
+
+==============================================================================
+5. Time travel: the same indicator, at two versions
+==============================================================================
+version 3 (before the MERGE): 7 rows, total fire power 43.2
+version 4 (after the MERGE):  8 rows, total fire power 50.3
+  [ok] the old version is still readable and differs
+
+==============================================================================
+6. CHECK constraint and atomicity (and question C: what about NULL?)
+==============================================================================
+write of 2 rows (one with frp = -3) -> DeltaError: Generic DeltaTable error: External error: Invalid data found: 1 rows failed validation check.
+before the attempt: 8 rows, version 5 | after the attempt: 8 rows, version 5
+  [ok] the bad write is refused and NO row is written (not even the good one)
+a row with frp = NULL is refused (DeltaError) by the constraint frp >= 0
+  [ok] we know how CHECK treats NULL
+
+==============================================================================
+7. Gold style: overwrite ONE partition with a predicate
+==============================================================================
+   before: month=2025-01/part-00000-33caae38-ec28-4cec-8e40-86414acc0218-c000.snappy.parquet   kept
+   before: month=2025-02/part-00000-00033470-fb8a-40d2-8c55-91413551da57-c000.snappy.parquet   replaced
+   new:    month=2025-02/part-00000-4dbd4df5-ee45-4aee-95e3-6f2484e0f9d8-c000.snappy.parquet
+values: [('2025-01', 100), ('2025-02', 222)]
+  [ok] only the partition of February was replaced
+
+==============================================================================
+8. Compaction: many small files become few files
+==============================================================================
+files before: 5 | files after: 5 | metrics: {'numFilesAdded': 0, 'numFilesRemoved': 0}
+(the table is partitioned by batch, so one file stays per batch)
+  [ok] compaction does not add files
+
+==============================================================================
+9. Z-order: sort the rows so that a query can skip whole files
+==============================================================================
+query: detections inside the rectangle lat -34.5..-33.5, lon 150.0..151.5
+before Z-order: 8 files to read out of 8
+after  Z-order: 4 files to read out of 10
+  [ok] after Z-order, the query reads a smaller share of the files
+
+==============================================================================
+10. Erasure in two steps: DELETE (logical), then VACUUM (physical)
+==============================================================================
+DELETE metrics: {'num_deleted_rows': 1, 'num_copied_rows': 1}
+current version: 7 rows | version 5 still shows detection 3: True
+VACUUM deleted 2 old files from the storage
+read of version 5 after VACUUM -> FileNotFoundError: Object at location lab/detections/_batch_id=b5/part-00000-2eee709e-8643-42c5-8b1c-5f2ec57efe00-c000.snappy.parquet not found
+  [ok] after DELETE the old version still shows the row; after VACUUM it cannot be read
+
+==============================================================================
+11. History: the transaction log, one line per version
+==============================================================================
+version  operation       detail                         
+-------  --------------  -------------------------------
+0        WRITE           Append                         
+1        WRITE           Append                         
+2        WRITE           Append                         
+3        WRITE           Append                         
+4        MERGE           t.detection_id = s.detection_id
+5        ADD CONSTRAINT                                 
+6        DELETE          detection_id = 3               
+7        VACUUM START                                   
+8        VACUUM END                                     
+  [ok] the history lists every kind of operation
+
+==============================================================================
+Summary
+==============================================================================
+  [ok] 5 rows after 2 batches, version 1
+  [ok] a write with new columns is refused by default
+  [ok] old batches have NULL in the new column
+  [ok] the batch with fewer columns is in the table, with NULL
+  [ok] 1 row updated, 1 row inserted, the unchanged row is not updated
+  [ok] the old version is still readable and differs
+  [ok] the bad write is refused and NO row is written (not even the good one)
+  [ok] we know how CHECK treats NULL
+  [ok] only the partition of February was replaced
+  [ok] compaction does not add files
+  [ok] after Z-order, the query reads a smaller share of the files
+  [ok] after DELETE the old version still shows the row; after VACUUM it cannot be read
+  [ok] the history lists every kind of operation
+
+LAB OK

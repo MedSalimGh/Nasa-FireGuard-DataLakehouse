@@ -1,0 +1,13 @@
+{
+  "request_id": "REQ-2026-001-SIMULATED",
+  "simulated": true,
+  "read_me": "SIMULATED request, written for a study project. There is no real person and no real land owner. This file plays the role of the request form. It is kept in the repository only so that the demo can be replayed. A real form is kept by the data protection officer, outside the lakehouse and outside Git.",
+  "legal_basis": "GDPR article 17, right to erasure",
+  "request_text": "Erase every detection located on my land.",
+  "area": {
+    "lat_min": -36.75,
+    "lat_max": -36.7,
+    "lon_min": 145.9,
+    "lon_max": 145.95
+  }
+}

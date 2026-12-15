@@ -1,0 +1,46 @@
+# 09_trace_lineage.py --month 2024-10 --type 0
+# run on 2026-12-14 06:38 UTC
+LINEAGE TRACE - where does one gold number come from?
+The number: gold/type_monthly, month 2024-10, type 0 (presumed vegetation fire) = 198,522 detections
+
+--- 1. Gold: which write produced this number? ------------------------------------------------------
+batch or request  read silver version  wrote gold version  operation                    rows  at (UTC)           
+----------------  -------------------  ------------------  ---------------------------  ----  -------------------
+std_2024          2                    22                  OVERWRITE month = '2024-10'  3     2026-12-14 06:31:07
+The last write of this month is version 22 of gold/type_monthly (the table is now at version 51).
+The transaction log of the table says the same thing, by itself: WRITE {"mode": "Overwrite", "partitionBy": "[\"month\"]", "predicate": "month = '2024-10'"}, batch_id = std_2024, at 2026-12-14 06:31:07
+lineage log and transaction log agree: True
+
+--- 2. Silver: the rows behind the number -----------------------------------------------------------
+rows in silver/detections now, for this month and this type: 198,522
+gold number = silver count: True
+batch that brought the rows  raw file                        rows   
+---------------------------  ------------------------------  -------
+std_2024                     viirs-jpss1_2024_Australia.csv  198,522
+Replay by time travel: silver version 2 cannot be read any more.
+   InvalidInputException: Invalid Input Error: reading the stream registered as 'silver_then' failed: IOError: Could not open Parquet input source 'acq_year=2024/part-00000-b85...
+   This is expected after the erasure demo: VACUUM removed the old files of silver for good.
+   The lineage log still says WHICH version produced the number. It cannot be replayed. This is the
+   price of a real erasure, and we say it.
+
+--- 3. Bronze: does every silver row still have its raw row? ----------------------------------------
+batch     silver rows  found in bronze, same batch, date, time and place
+--------  -----------  -------------------------------------------------
+std_2024  198,522      198,522                                          
+every silver row has its raw row in bronze: True
+batch     read                                    version  wrote                   version  operation  rows     
+--------  --------------------------------------  -------  ----------------------  -------  ---------  ---------
+std_2024  landing/viirs-jpss1_2024_Australia.csv  NULL     bronze/fire_detections  2        APPEND     1,059,409
+std_2024  bronze/fire_detections                  2        silver/detections       2        APPEND     1,059,331
+the lineage log has both steps (file -> bronze, bronze -> silver) for every batch: True
+
+--- 4. Raw files: are they still the files that were loaded? ----------------------------------------
+batch     real or simulated  file in data/landing            sha256 when loaded   sha256 today         same
+--------  -----------------  ------------------------------  -------------------  -------------------  ----
+std_2024  real               viirs-jpss1_2024_Australia.csv  29a615d6ec1adcf7...  29a615d6ec1adcf7...  True
+- std_2024: https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2024/viirs-jpss1_2024_Australia.csv
+
+--- Result ------------------------------------------------------------------------------------------
+gold number 198,522 = silver rows 198,522 = raw rows found in bronze, raw files unchanged: True
+
+LINEAGE TRACE OK

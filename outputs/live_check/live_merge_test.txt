@@ -1,0 +1,98 @@
+# tools/live_merge_test.py
+LIVE MERGE TEST - a second live file of NASA, loaded in a separate copy of the project
+# run on 2026-12-15 18:39 UTC | second file: J1_VIIRS_C2_Australia_NewZealand_7d__20261215T1642Z.csv
+
+--- 1. A real clone from GitHub ---------------------------------------------------------------------
+repository: https://github.com/MedSalimGh/Nasa-FireGuard-DataLakehouse.git
+git clone from GitHub: OK in 4 s
+commit tested: df1cc55 Initial commit: NASA FIRMS Data Lakehouse
+our proof files came with the clone: 69 files, deleted in the copy now. The copy writes its own
+
+--- 2. A new .env with another S3 port (8334), the storage, the raw files ---------------------------
+make_env.py: .env created with random local keys (not shown, never committed).
+storage of the copy answers on port 8334: True
+3 yearly files copied from this project, NOT downloaded again: All files match the manifest.
+
+--- 3. The golden run in the copy: is it the same lakehouse as ours? --------------------------------
+21 of 21 steps run in 319 seconds (5.3 minutes).
+GOLDEN RUN OK
+result files with the same content (6 scenario CSV files + the quality matrix): 7 of 7
+tables with the same rows, files, version and columns in the catalog: 13 of 13
+proof files compared line by line (times, dates and file names ignored): 14 files, 20 lines differ
+proof files of this project that the golden run does not write, so not compared: 10 (governance/lineage_trace_2024-10_type0.txt, lab/lab_output.txt, live_check/compare_live_files.txt, live_check/live_merge_test.txt, livrables/build_L1.txt, livrables/build_L2.txt, livrables/build_L3.txt, livrables/typed_numbers.txt, profiling/profile_report.md, profiling/schema_diff.md)
+every line that differs is listed here (cut at 150 characters). Expected kinds: sizes in MB (a Parquet
+file is not byte for byte the same at each write), the name of a file in an error message, and in
+demo 6 the name of the fastest state, because it follows the measured times:
+   catalog/catalog.md: -| bronze | `bronze/fire_detections` | 4,137,272 | 5 | 95.75 | 7 | _batch_id | <time> |
+   catalog/catalog.md: -| silver | `silver/detections` | 4,136,216 | 17 | 257.03 | 12 | acq_year | <time> |
+   catalog/catalog.md: +| bronze | `bronze/fire_detections` | 4,137,272 | 5 | 95.67 | 7 | _batch_id | <time> |
+   catalog/catalog.md: +| silver | `silver/detections` | 4,136,216 | 17 | 256.96 | 12 | acq_year | <time> |
+   catalog/catalog.md: -Total: 14 tables, 8,291,534 rows, 353.8 MB in 183 data files (current versions only).
+   catalog/catalog.md: +Total: 14 tables, 8,291,534 rows, 353.7 MB in 183 data files (current versions only).
+   catalog/catalog.md: -| Data files | 5 files, 95.75 MB |
+   catalog/catalog.md: +| Data files | 5 files, 95.67 MB |
+   catalog/catalog.md: -| Data files | 17 files, 257.03 MB |
+   catalog/catalog.md: +| Data files | 17 files, 256.96 MB |
+   catalog/catalog_run.txt: -bronze bronze/fire_detections 4,137,272 4,137,272 5 95.75 7 18
+   catalog/catalog_run.txt: -silver silver/detections 4,136,216 4,136,216 17 257.03 12 30
+   catalog/catalog_run.txt: +bronze bronze/fire_detections 4,137,272 4,137,272 5 95.67 7 18
+   catalog/catalog_run.txt: +silver silver/detections 4,136,216 4,136,216 17 256.96 12 30
+   demos/demo_3_gdpr_erasure.txt: -bronze/fire_detections 2 52.3 0, 1, 2, 3, 4 0
+   demos/demo_3_gdpr_erasure.txt: +bronze/fire_detections 2 52.2 0, 1, 2, 3, 4 0
+   demos/demo_5_history_bronze_fire_detections.txt: -6 <time> VACUUM START 2 old files to delete, 52.3 MB, retention 0 h The cleaning starts. It is written in the log, so it can be audited.
+   demos/demo_5_history_bronze_fire_detections.txt: +6 <time> VACUUM START 2 old files to delete, 52.2 MB, retention 0 h The cleaning starts. It is written in the log, so it can be audited.
+   governance/lineage_trace.txt: -InvalidInputException: Invalid Input Error: reading the stream registered as 'silver_then' failed: IOError: Could not open Parquet input source 'acq_
+   governance/lineage_trace.txt: +InvalidInputException: Invalid Input Error: reading the stream registered as 'silver_then' failed: IOError: Could not open Parquet input source 'acq_
+
+--- 4. The forecast, written before the second file is loaded (tools/compare_live_files.py) ---------
+forecast: inserted 6,239 | updated 0 | unchanged 33,047 | rejected 412
+
+--- 5. The second live file enters the landing zone of the copy -------------------------------------
+read from the disk (data/live_check/), NOT downloaded again: it was downloaded from NASA before
+Frozen: J1_VIIRS_C2_Australia_NewZealand_7d__20261215T1642Z.csv
+  batch nrt_20261215T1642 | 39,698 rows | 13 columns | 3,358,562 bytes
+  NASA date 2026-12-15 16:42 UTC | sha256 dfb2c8a63c0a2ff1...
+01_download_data.py --verify: All files match the manifest.
+
+--- 6. The real MERGE: python scripts/run_pipeline.py -----------------------------------------------
+[bronze] batch nrt_20261215T1642  <-  J1_VIIRS_C2_Australia_NewZealand_7d__20261215T1642Z.csv
+  rows in the raw file: 39,698 | rows in bronze for this batch: 39,698 | equal: True
+  table version: 7 -> 8 | columns of the table now: 18 | time: 3.5 s
+[silver] batch nrt_20261215T1642 (bronze version 8)  ->  MERGE
+  rows read from bronze: 39,698
+  valid rows: 39,286 (inserted 6,239, updated 0, unchanged 33,047) | rows in quarantine: 412
+  check: 39,698 = 6,239 + 0 + 33,047 + 412  ->  True
+  months touched: 2026-12 | table version: 13 | time: 4.6 s
+[gold] months recomputed, one partition at a time: 2026-12
+  gold/daily_activity      rows      10 | detections     52,998 | equal to silver: True | version 52
+  gold/cell_monthly        rows     455 | detections     52,998 | equal to silver: True | version 52
+  gold/type_monthly        rows       1 | detections     52,998 | equal to silver: True | version 52
+  gold/daynight_monthly    rows       5 | detections     52,998 | equal to silver: True | version 52
+  check gold = silver for every month: True | time: 3.2 s
+BATCH OK: nrt_20261215T1642
+PIPELINE OK
+
+silver used MERGE: True | time of the whole command: 16 s
+real MERGE: inserted 6,239 | updated 0 | unchanged 33,047 | rejected 412
+the real MERGE gives the numbers of the forecast: True
+
+--- 7. Our own counts in the tables, before and after -----------------------------------------------
+                                      before       after  difference
+bronze rows                        4,137,272   4,176,970     +39,698
+silver rows                        4,136,216   4,142,455      +6,239
+silver IDs, each counted once      4,136,216   4,142,455      +6,239
+silver holds each detection once: True
+silver grew by the inserted rows only: True
+bronze keeps every row of both live files: True
+gold = silver for every month (37 months): True
+the 36 months that the file does not touch are the same as before: True
+month touched: 2026-12 | silver rows by live batch: nrt_20261214T0042 46,759 | nrt_20261215T1642 6,239
+run_pipeline.py again: 0 new files. The lakehouse is up to date.
+quality report with the new batch: QUALITY REPORT OK | lineage trace: LINEAGE TRACE OK
+
+--- 8. Clean up -------------------------------------------------------------------------------------
+storage of the copy stopped: True
+copy deleted: True
+
+total time of the test: 6.2 minutes
+LIVE MERGE TEST OK

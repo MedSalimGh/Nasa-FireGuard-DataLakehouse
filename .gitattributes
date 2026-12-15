@@ -1,0 +1,17 @@
+# Raw data files must stay byte for byte as NASA wrote them:
+# their SHA-256 checksum is in data/landing/_manifest.json.
+data/landing/** -text
+*.csv -text
+
+# Binary files
+*.pdf binary
+*.png binary
+*.gif binary
+*.pptx binary
+*.mp4 binary
+
+# Shell scripts need Unix line ends on every system
+*.sh text eol=lf
+
+# The language bar of GitHub also counts the SQL files
+*.sql linguist-detectable

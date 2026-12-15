@@ -1,0 +1,11 @@
+period,type_code,type_label,detections,share_pct
+2023 checked,0,presumed vegetation fire,1767769,99.18
+2023 checked,2,other static land source,13561,0.76
+2023 checked,3,offshore,1007,0.06
+2024 checked,0,presumed vegetation fire,1047690,98.9
+2024 checked,2,other static land source,10765,1.02
+2024 checked,3,offshore,864,0.08
+2025 checked,0,presumed vegetation fire,1235654,99.03
+2025 checked,2,other static land source,11275,0.9
+2025 checked,3,offshore,872,0.07
+2026 live,NA,not classified yet (live data),46759,100.0

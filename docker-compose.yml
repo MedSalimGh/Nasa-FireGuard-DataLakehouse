@@ -1,0 +1,28 @@
+# Object storage with Docker: SeaweedFS 4.48, the image named by the subject.
+#
+#   docker compose up -d        start the storage (S3 API on http://localhost:8333, bucket "lakehouse")
+#   docker compose logs -f      read its messages
+#   docker compose down         stop it (the data stays in ./storage_data_docker)
+#
+# Use EITHER this file OR "python scripts/start_storage.py" (the pip way). Never both: they use the same port.
+# The S3 keys come from the file .env, which Docker Compose reads by itself. Create it first:
+#   python scripts/make_env.py
+
+services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.48
+    container_name: lakehouse-seaweedfs
+    command:
+      - "mini"
+      - "-dir=/data"
+      - "-bucket=${S3_BUCKET:-lakehouse}"
+      - "-s3.port=8333"
+      - "-master.telemetry=false"   # send no usage statistics to the outside
+    environment:
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:?Create the file .env first: python scripts/make_env.py}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:?Create the file .env first: python scripts/make_env.py}"
+    ports:
+      - "127.0.0.1:8333:8333"       # reachable from this computer only, not from the network
+    volumes:
+      - ./storage_data_docker:/data
+    restart: unless-stopped

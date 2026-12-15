@@ -1,0 +1,39 @@
+# compare_live_files.py data/live_check/J1_VIIRS_C2_Australia_NewZealand_7d__20261215T1642Z.csv
+# run on 2026-12-15 18:38 UTC
+# read only: two CSV files compared in memory. No table was touched. The second file is NOT loaded.
+
+--- 1. The two live files (the name holds NASA's date) ----------------------------------------------
+file                                                     rows    valid   rejected  sha256          
+-------------------------------------------------------  ------  ------  --------  ----------------
+J1_VIIRS_C2_Australia_NewZealand_7d__20261214T0042Z.csv  47,149  46,759  390       338b22ade62f3d3b
+J1_VIIRS_C2_Australia_NewZealand_7d__20261215T1642Z.csv  39,698  39,286  412       dfb2c8a63c0a2ff1
+
+--- 2. Day by day: the IDs of the valid rows --------------------------------------------------------
+day         first file  second file  same ID  values changed  only first  only second
+----------  ----------  -----------  -------  --------------  ----------  -----------
+2026-12-06  6,652       0            0        0               6,652       0          
+2026-12-07  7,060       0            0        0               7,060       0          
+2026-12-08  7,645       7,645        7,645    0               0           0          
+2026-12-09  6,498       6,498        6,498    0               0           0          
+2026-12-10  5,761       5,761        5,761    0               0           0          
+2026-12-11  5,265       5,265        5,265    0               0           0          
+2026-12-12  3,789       3,789        3,789    0               0           0          
+2026-12-13  4,089       4,089        4,089    0               0           0          
+2026-12-14  0           3,287        0        0               0           3,287      
+2026-12-15  0           2,952        0        0               0           2,952      
+
+--- 3. What the MERGE would do with the second file (a forecast) ------------------------------------
+inserted 6,239 | updated 0 | unchanged 33,047 | rejected by the rules 412
+balance: the four numbers add up to the 39,698 rows of the file -> OK
+
+--- 4. Does NASA keep the time and the place of a detection from one file to the next? --------------
+time covered by both files: 2026-12-08 0355 to 2026-12-13 1704 UTC, 6 days
+detections in this time: 33,047 in the first file, 33,047 in the second file
+same ID in both files: 33,047 | values changed: 0 | only in one file: 0 + 0
+same lines of text, New Zealand included, without our code: 33,338 and 33,338 lines -> IDENTICAL
+
+--- 5. What this does not prove ---------------------------------------------------------------------
+- It is one pair of files. NASA can still change a detection in another week.
+- The pipeline did not run on the second file. This is a forecast of the MERGE, not the MERGE.
+
+IDS STABLE BETWEEN THE TWO LIVE FILES

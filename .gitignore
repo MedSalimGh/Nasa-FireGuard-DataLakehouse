@@ -1,0 +1,45 @@
+# Secrets: never in Git
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.cache/
+
+# Object storage files (rebuilt by the pipeline)
+storage_data/
+storage_data_docker/
+
+# Big raw files: downloaded again by scripts/01_download_data.py
+data/landing/std/
+
+# Editor and system files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+~$*
+
+# Logs of the local machine
+outputs/setup/*.log
+
+# Archives of the hand-in: their files are already in livrables/
+*.rar
+*.zip
+
+# Working files of the team: notes, plan, first versions, sources of the PDF files and of the video
+plans/
+docs/sujet/
+docs/0*.md
+docs/notes_*.md
+docs/images/social.png
+livrables/v1/
+livrables/src/
+outputs/livrables/
+tools/build_*.py
+tools/check_typed_numbers.py
+tools/console_camera.py
+tools/html_to_pdf.py
+tools/terminal_shots.py
+tools/video_*.py

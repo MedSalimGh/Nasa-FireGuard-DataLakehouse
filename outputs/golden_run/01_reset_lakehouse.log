@@ -1,0 +1,9 @@
+This deletes every table of the bucket 'lakehouse': _check, bronze, demo, gold, lab, meta, silver
+  deleted _check/
+  deleted bronze/
+  deleted demo/
+  deleted gold/
+  deleted lab/
+  deleted meta/
+  deleted silver/
+The lakehouse is empty. The raw files in the landing zone are untouched.

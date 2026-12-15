@@ -1,0 +1,155 @@
+Held back for demo 2 (python scripts/06_demo_2_merge_audit.py): corr_2025_SIMULATED
+# run_pipeline.py
+# run on 2026-12-14 06:29 UTC
+
+=== Batch nrt_20261214T0042 (nrt): landing -> bronze -> silver -> gold ===
+
+[bronze] batch nrt_20261214T0042  <-  J1_VIIRS_C2_Australia_NewZealand_7d__20261214T0042Z.csv
+  rows in the raw file: 47,149 | rows in bronze for this batch: 47,149 | equal: True
+  columns of the file: 13 | NEW columns added to the table: (none) | columns absent from the file, filled with NULL: (none)
+  values that could not be converted to their type: 0
+  table version: None -> 0 | columns of the table now: 16 | time: 2.5 s
+
+[silver] batch nrt_20261214T0042 (bronze version 0)  ->  APPEND
+  rows read from bronze: 47,149
+  valid rows: 46,759 (inserted 46,759, updated 0, unchanged 0) | rows in quarantine: 390
+  check: 47,149 = 46,759 + 0 + 0 + 390  ->  True
+rule  rows failed  rate      what the rule checks                                                                 
+----  -----------  --------  -------------------------------------------------------------------------------------
+R1    1            0.0021 %  one row per detection: the same satellite, date, time and place only once in a batch 
+R2    389          0.8250 %  coordinates are present and inside the Australia rectangle                           
+R3    0            0.0000 %  the date belongs to the period of the batch                                          
+R4    0            0.0000 %  the time is a real time of day, HHMM from 0000 to 2359                               
+R5    0            0.0000 %  confidence is low, nominal or high (after both codings are mapped)                   
+R6    0            0.0000 %  the satellite, and the type when present, exist in the reference tables              
+R7    0            0.0000 %  physical limits: fire power not negative, temperatures inside the range of the sensor
+  months touched: 2026-12 | table version: 0 | time: 5.2 s
+
+[gold] months recomputed, one partition at a time: 2026-12
+  silver rows in these months: 46,759
+  gold/daily_activity      rows       8 | detections     46,759 | equal to silver: True | version 0
+  gold/cell_monthly        rows     438 | detections     46,759 | equal to silver: True | version 0
+  gold/type_monthly        rows       1 | detections     46,759 | equal to silver: True | version 0
+  gold/daynight_monthly    rows       5 | detections     46,759 | equal to silver: True | version 0
+  check gold = silver for every month: True | time: 4.3 s
+
+BATCH OK: nrt_20261214T0042
+(saved in outputs/pipeline/run_nrt_20261214T0042.txt)
+# run_pipeline.py
+# run on 2026-12-14 06:29 UTC
+
+=== Batch std_2025 (std): landing -> bronze -> silver -> gold ===
+
+[bronze] batch std_2025  <-  viirs-jpss1_2025_Australia.csv
+  rows in the raw file: 1,247,851 | rows in bronze for this batch: 1,247,851 | equal: True
+  columns of the file: 15 | NEW columns added to the table: instrument, type | columns absent from the file, filled with NULL: (none)
+  values that could not be converted to their type: 0
+  table version: 0 -> 1 | columns of the table now: 18 | time: 4.0 s
+
+[silver] batch std_2025 (bronze version 1)  ->  APPEND
+  rows read from bronze: 1,247,851
+  valid rows: 1,247,848 (inserted 1,247,848, updated 0, unchanged 0) | rows in quarantine: 3
+  check: 1,247,851 = 1,247,848 + 0 + 0 + 3  ->  True
+rule  rows failed  rate      what the rule checks                                                                 
+----  -----------  --------  -------------------------------------------------------------------------------------
+R1    3            0.0002 %  one row per detection: the same satellite, date, time and place only once in a batch 
+R2    0            0.0000 %  coordinates are present and inside the Australia rectangle                           
+R3    0            0.0000 %  the date belongs to the period of the batch                                          
+R4    0            0.0000 %  the time is a real time of day, HHMM from 0000 to 2359                               
+R5    0            0.0000 %  confidence is low, nominal or high (after both codings are mapped)                   
+R6    0            0.0000 %  the satellite, and the type when present, exist in the reference tables              
+R7    0            0.0000 %  physical limits: fire power not negative, temperatures inside the range of the sensor
+  months touched: 2025-01 to 2025-12 (12 months) | table version: 1 | time: 8.6 s
+
+[gold] months recomputed, one partition at a time: 2025-01 to 2025-12 (12 months)
+  silver rows in these months: 1,247,848
+  gold/daily_activity      rows     365 | detections  1,247,848 | equal to silver: True | version 12
+  gold/cell_monthly        rows   5,191 | detections  1,247,848 | equal to silver: True | version 12
+  gold/type_monthly        rows      36 | detections  1,247,848 | equal to silver: True | version 12
+  gold/daynight_monthly    rows      60 | detections  1,247,848 | equal to silver: True | version 12
+  check gold = silver for every month: True | time: 26.7 s
+
+BATCH OK: std_2025
+(saved in outputs/pipeline/run_std_2025.txt)
+# run_pipeline.py
+# run on 2026-12-14 06:30 UTC
+
+=== Batch std_2024 (std): landing -> bronze -> silver -> gold ===
+
+[bronze] batch std_2024  <-  viirs-jpss1_2024_Australia.csv
+  rows in the raw file: 1,059,409 | rows in bronze for this batch: 1,059,409 | equal: True
+  columns of the file: 15 | NEW columns added to the table: (none) | columns absent from the file, filled with NULL: (none)
+  values that could not be converted to their type: 0
+  table version: 1 -> 2 | columns of the table now: 18 | time: 2.3 s
+
+[silver] batch std_2024 (bronze version 2)  ->  APPEND
+  rows read from bronze: 1,059,409
+  valid rows: 1,059,331 (inserted 1,059,331, updated 0, unchanged 0) | rows in quarantine: 78
+  check: 1,059,409 = 1,059,331 + 0 + 0 + 78  ->  True
+rule  rows failed  rate      what the rule checks                                                                 
+----  -----------  --------  -------------------------------------------------------------------------------------
+R1    0            0.0000 %  one row per detection: the same satellite, date, time and place only once in a batch 
+R2    0            0.0000 %  coordinates are present and inside the Australia rectangle                           
+R3    0            0.0000 %  the date belongs to the period of the batch                                          
+R4    0            0.0000 %  the time is a real time of day, HHMM from 0000 to 2359                               
+R5    0            0.0000 %  confidence is low, nominal or high (after both codings are mapped)                   
+R6    0            0.0000 %  the satellite, and the type when present, exist in the reference tables              
+R7    78           0.0074 %  physical limits: fire power not negative, temperatures inside the range of the sensor
+  months touched: 2024-01 to 2024-12 (12 months) | table version: 2 | time: 6.4 s
+
+[gold] months recomputed, one partition at a time: 2024-01 to 2024-12 (12 months)
+  silver rows in these months: 1,059,331
+  gold/daily_activity      rows     364 | detections  1,059,331 | equal to silver: True | version 24
+  gold/cell_monthly        rows   4,963 | detections  1,059,331 | equal to silver: True | version 24
+  gold/type_monthly        rows      36 | detections  1,059,331 | equal to silver: True | version 24
+  gold/daynight_monthly    rows      60 | detections  1,059,331 | equal to silver: True | version 24
+  check gold = silver for every month: True | time: 28.6 s
+
+BATCH OK: std_2024
+(saved in outputs/pipeline/run_std_2024.txt)
+# run_pipeline.py
+# run on 2026-12-14 06:31 UTC
+
+=== Batch std_2023 (std): landing -> bronze -> silver -> gold ===
+
+[bronze] batch std_2023  <-  viirs-jpss1_2023_Australia.csv
+  rows in the raw file: 1,782,338 | rows in bronze for this batch: 1,782,338 | equal: True
+  columns of the file: 15 | NEW columns added to the table: (none) | columns absent from the file, filled with NULL: (none)
+  values that could not be converted to their type: 0
+  table version: 2 -> 3 | columns of the table now: 18 | time: 4.7 s
+
+[silver] batch std_2023 (bronze version 3)  ->  APPEND
+  rows read from bronze: 1,782,338
+  valid rows: 1,782,337 (inserted 1,782,337, updated 0, unchanged 0) | rows in quarantine: 1
+  check: 1,782,338 = 1,782,337 + 0 + 0 + 1  ->  True
+rule  rows failed  rate      what the rule checks                                                                 
+----  -----------  --------  -------------------------------------------------------------------------------------
+R1    1            0.0001 %  one row per detection: the same satellite, date, time and place only once in a batch 
+R2    0            0.0000 %  coordinates are present and inside the Australia rectangle                           
+R3    0            0.0000 %  the date belongs to the period of the batch                                          
+R4    0            0.0000 %  the time is a real time of day, HHMM from 0000 to 2359                               
+R5    0            0.0000 %  confidence is low, nominal or high (after both codings are mapped)                   
+R6    0            0.0000 %  the satellite, and the type when present, exist in the reference tables              
+R7    0            0.0000 %  physical limits: fire power not negative, temperatures inside the range of the sensor
+  months touched: 2023-01 to 2023-12 (12 months) | table version: 3 | time: 8.1 s
+
+[gold] months recomputed, one partition at a time: 2023-01 to 2023-12 (12 months)
+  silver rows in these months: 1,782,337
+  gold/daily_activity      rows     360 | detections  1,782,337 | equal to silver: True | version 36
+  gold/cell_monthly        rows   5,121 | detections  1,782,337 | equal to silver: True | version 36
+  gold/type_monthly        rows      36 | detections  1,782,337 | equal to silver: True | version 36
+  gold/daynight_monthly    rows      60 | detections  1,782,337 | equal to silver: True | version 36
+  check gold = silver for every month: True | time: 29.9 s
+
+BATCH OK: std_2023
+(saved in outputs/pipeline/run_std_2023.txt)
+
+batch              rows       bronze s  silver s  gold s  silver mode  quarantine  ok  
+-----------------  ---------  --------  --------  ------  -----------  ----------  ----
+nrt_20261214T0042  47,149     2.50      5.20      4.30    APPEND       390         True
+std_2025           1,247,851  4.00      8.60      26.70   APPEND       3           True
+std_2024           1,059,409  2.30      6.40      28.60   APPEND       78          True
+std_2023           1,782,338  4.70      8.10      29.90   APPEND       1           True
+
+2026-12-14 06:31 UTC | batches: nrt_20261214T0042, std_2025, std_2024, std_2023 | total time 135.7 s | peak memory of the Python process 3,037 MB (limit of the subject: 8,000 MB)
+PIPELINE OK

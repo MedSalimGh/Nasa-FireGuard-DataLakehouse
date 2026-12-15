@@ -1,0 +1,74 @@
+# 08_quality_report.py
+# run on 2026-12-14 06:34 UTC
+QUALITY REPORT - from meta/quality_log, checked against the quarantine table
+
+--- 1. The quality rules of silver ------------------------------------------------------------------
+rule  what it checks                                                                       
+----  -------------------------------------------------------------------------------------
+R1    one row per detection: the same satellite, date, time and place only once in a batch 
+R2    coordinates are present and inside the Australia rectangle                           
+R3    the date belongs to the period of the batch                                          
+R4    the time is a real time of day, HHMM from 0000 to 2359                               
+R5    confidence is low, nominal or high (after both codings are mapped)                   
+R6    the satellite, and the type when present, exist in the reference tables              
+R7    physical limits: fire power not negative, temperatures inside the range of the sensor
+A row that breaks one rule or more goes to silver/detections_quarantine, with the list of rules it broke.
+
+--- 2. Rows rejected, per rule and per batch --------------------------------------------------------
+rule  nrt_20261214T0042  std_2025  std_2024  std_2023  corr_2025_SIMULATED  all batches
+----  -----------------  --------  --------  --------  -------------------  -----------
+R1    1                  3         0         1         0                    5          
+R2    389                0         0         0         0                    389        
+R3    0                  0         0         0         0                    0          
+R4    0                  0         0         0         0                    0          
+R5    0                  0         0         0         0                    0          
+R6    0                  0         0         0         0                    0          
+R7    0                  0         78        0         0                    78         
+One row can break two rules: the sum of a column can be larger than the rows rejected.
+
+--- 3. Reject rate of each batch --------------------------------------------------------------------
+batch                write   rows read from bronze  rows valid  rows rejected  reject rate  in = valid + rejected
+-------------------  ------  ---------------------  ----------  -------------  -----------  ---------------------
+nrt_20261214T0042    APPEND  47,149                 46,759      390            0.8272 %     True                 
+std_2025             APPEND  1,247,851              1,247,848   3              0.0002 %     True                 
+std_2024             APPEND  1,059,409              1,059,331   78             0.0074 %     True                 
+std_2023             APPEND  1,782,338              1,782,337   1              0.0001 %     True                 
+corr_2025_SIMULATED  MERGE   584                    584         0              0.0000 %     True                 
+ALL BATCHES                  4,137,331              4,136,859   472            0.0114 %     True                 
+These numbers were written by the pipeline when each batch was processed (meta/batch_tracking).
+The line ALL BATCHES adds up the batches. A batch written by MERGE reads detections again: 584 valid rows here.
+Valid rows of the batches written by APPEND: 4,136,275 = the detections that silver held before any erasure.
+
+--- 4. Can we trust the log? The quarantine table is counted again ----------------------------------
+batch              rule  rows failed in the log  rows found in quarantine  same
+-----------------  ----  ----------------------  ------------------------  ----
+nrt_20261214T0042  R1    1                       1                         True
+nrt_20261214T0042  R2    389                     389                       True
+std_2025           R1    3                       3                         True
+std_2024           R7    78                      78                        True
+std_2023           R1    1                       1                         True
+rows in quarantine per batch = rows rejected in the tracking log, for every batch: True
+for every pair (batch, rule), rows failed in the log = rows found in quarantine: True
+
+--- 5. Rules that the table itself enforces (CHECK constraints) -------------------------------------
+constraint        rule                                                                                 
+----------------  -------------------------------------------------------------------------------------
+confidence_known  confidence_level = 'low' OR confidence_level = 'nominal' OR confidence_level = 'high'
+frp_not_negative  frp_mw IS NULL OR frp_mw >= 0                                                        
+A write that breaks one of these rules is refused by Delta Lake itself (demo 4).
+
+--- 6. Rows that are kept, with a mark (they are not rejects) ---------------------------------------
+mark in silver/detections                           rows     share of silver
+--------------------------------------------------  -------  ---------------
+frp_mw IS NULL (the raw power was 0: not computed)  856      0.02 %         
+is_saturated (I-4 at 367 K, or folded under 208 K)  352,671  8.53 %         
+confidence_level = 'low'                            413,566  10.00 %        
+rows in silver/detections today: 4,136,216. A mark is a warning for the reader of the data. The row stays.
+
+--- 7. How to read these numbers --------------------------------------------------------------------
+- 472 rows rejected out of 4,137,331 read: 0.0114 %. The data of NASA is clean.
+- The live file covers Australia AND New Zealand: rule R2 removes the rows outside our rectangle. This is
+  a choice of scope, not an error of NASA.
+- A low reject rate does not prove that every detection is a fire. It proves that the rows are well formed.
+
+QUALITY REPORT OK

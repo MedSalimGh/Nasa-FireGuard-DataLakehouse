@@ -1,0 +1,6 @@
+OK        nrt_20261214T0042         3,991,087 bytes     47,149 rows  J1_VIIRS_C2_Australia_NewZealand_7d__20261214T0042Z.csv
+OK        std_2025                102,666,971 bytes  1,247,851 rows  viirs-jpss1_2025_Australia.csv
+OK        std_2024                 87,165,772 bytes  1,059,409 rows  viirs-jpss1_2024_Australia.csv
+OK        std_2023                146,585,463 bytes  1,782,338 rows  viirs-jpss1_2023_Australia.csv
+OK        corr_2025_SIMULATED          48,128 bytes        584 rows  SIMULATED_correction_2025_type.csv
+All files match the manifest.

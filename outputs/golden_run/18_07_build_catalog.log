@@ -1,0 +1,41 @@
+# 07_build_catalog.py
+# run on 2026-12-14 06:34 UTC
+CATALOG - generated from the lakehouse itself
+
+--- 1. Tables found ---------------------------------------------------------------------------------
+layer   table                         rows       rows in log statistics  files  MB      version  columns
+------  ----------------------------  ---------  ----------------------  -----  ------  -------  -------
+bronze  bronze/fire_detections        4,137,272  4,137,272               5      95.75   7        18     
+silver  silver/detections             4,136,216  4,136,216               17     257.03  12       30     
+silver  silver/detections_quarantine  472        472                     4      0.06    3        21     
+silver  silver/dim_satellite          3          3                       1      0.00    0        5      
+silver  silver/dim_detection_type     4          4                       1      0.00    0        4      
+gold    gold/daily_activity           1,097      1,097                   37     0.26    51       16     
+gold    gold/cell_monthly             15,713     15,713                  37     0.44    51       10     
+gold    gold/type_monthly             109        109                     37     0.09    51       8      
+gold    gold/daynight_monthly         185        185                     37     0.14    51       12     
+meta    meta/batch_tracking           17         17                      2      0.01    17       14     
+meta    meta/quality_log              35         35                      1      0.00    5        8      
+meta    meta/lineage_log              226        226                     2      0.01    7        9      
+meta    meta/erasure_register         1          1                       1      0.01    0        15     
+plus meta/catalog: the catalog itself, 14 columns, written in step 3 -> 14 tables in all
+
+--- 2. Checks ---------------------------------------------------------------------------------------
+columns described: 184 of 184 (in 14 tables, the catalog table included)
+rows counted by a real scan = rows in the statistics of the transaction log, for every table: True
+
+--- 3. Write the catalog ----------------------------------------------------------------------------
+Delta table meta/catalog: version 0, 184 rows (one row per column of each table)
+file outputs/catalog/catalog.md: 14 tables, 528 lines
+
+--- 4. A question the catalog answers with SQL ------------------------------------------------------
+Which tables hold coordinates? (useful before an erasure request)
+table                         columns                                
+----------------------------  ---------------------------------------
+bronze/fire_detections        latitude, longitude                    
+gold/cell_monthly             cell_lat, cell_lon                     
+silver/detections             latitude, longitude, cell_lat, cell_lon
+silver/detections_quarantine  latitude, longitude                    
+
+CATALOG OK
+(saved in outputs/catalog/catalog_run.txt)

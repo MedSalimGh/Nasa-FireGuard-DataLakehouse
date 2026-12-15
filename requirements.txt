@@ -1,0 +1,10 @@
+# Data lakehouse project - exact versions
+# Imposed by the subject (do not change):
+deltalake==1.6.6
+duckdb==2.0.0
+pyarrow==26.0.1
+seaweedfs-bin==4.48
+# Small helpers: charts, trusted certificates for the downloads, time zones for DuckDB
+matplotlib==3.11.2
+certifi==2026.11.20
+pytz==2026.6

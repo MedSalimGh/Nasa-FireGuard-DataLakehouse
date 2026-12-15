@@ -1,0 +1,35 @@
+# run_pipeline.py
+# run on 2026-12-14 06:29 UTC
+
+=== Batch nrt_20261214T0042 (nrt): landing -> bronze -> silver -> gold ===
+
+[bronze] batch nrt_20261214T0042  <-  J1_VIIRS_C2_Australia_NewZealand_7d__20261214T0042Z.csv
+  rows in the raw file: 47,149 | rows in bronze for this batch: 47,149 | equal: True
+  columns of the file: 13 | NEW columns added to the table: (none) | columns absent from the file, filled with NULL: (none)
+  values that could not be converted to their type: 0
+  table version: None -> 0 | columns of the table now: 16 | time: 2.5 s
+
+[silver] batch nrt_20261214T0042 (bronze version 0)  ->  APPEND
+  rows read from bronze: 47,149
+  valid rows: 46,759 (inserted 46,759, updated 0, unchanged 0) | rows in quarantine: 390
+  check: 47,149 = 46,759 + 0 + 0 + 390  ->  True
+rule  rows failed  rate      what the rule checks                                                                 
+----  -----------  --------  -------------------------------------------------------------------------------------
+R1    1            0.0021 %  one row per detection: the same satellite, date, time and place only once in a batch 
+R2    389          0.8250 %  coordinates are present and inside the Australia rectangle                           
+R3    0            0.0000 %  the date belongs to the period of the batch                                          
+R4    0            0.0000 %  the time is a real time of day, HHMM from 0000 to 2359                               
+R5    0            0.0000 %  confidence is low, nominal or high (after both codings are mapped)                   
+R6    0            0.0000 %  the satellite, and the type when present, exist in the reference tables              
+R7    0            0.0000 %  physical limits: fire power not negative, temperatures inside the range of the sensor
+  months touched: 2026-12 | table version: 0 | time: 5.2 s
+
+[gold] months recomputed, one partition at a time: 2026-12
+  silver rows in these months: 46,759
+  gold/daily_activity      rows       8 | detections     46,759 | equal to silver: True | version 0
+  gold/cell_monthly        rows     438 | detections     46,759 | equal to silver: True | version 0
+  gold/type_monthly        rows       1 | detections     46,759 | equal to silver: True | version 0
+  gold/daynight_monthly    rows       5 | detections     46,759 | equal to silver: True | version 0
+  check gold = silver for every month: True | time: 4.3 s
+
+BATCH OK: nrt_20261214T0042

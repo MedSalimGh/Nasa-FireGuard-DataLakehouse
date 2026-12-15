@@ -1,0 +1,35 @@
+# run_pipeline.py
+# run on 2026-12-14 06:31 UTC
+
+=== Batch std_2023 (std): landing -> bronze -> silver -> gold ===
+
+[bronze] batch std_2023  <-  viirs-jpss1_2023_Australia.csv
+  rows in the raw file: 1,782,338 | rows in bronze for this batch: 1,782,338 | equal: True
+  columns of the file: 15 | NEW columns added to the table: (none) | columns absent from the file, filled with NULL: (none)
+  values that could not be converted to their type: 0
+  table version: 2 -> 3 | columns of the table now: 18 | time: 4.7 s
+
+[silver] batch std_2023 (bronze version 3)  ->  APPEND
+  rows read from bronze: 1,782,338
+  valid rows: 1,782,337 (inserted 1,782,337, updated 0, unchanged 0) | rows in quarantine: 1
+  check: 1,782,338 = 1,782,337 + 0 + 0 + 1  ->  True
+rule  rows failed  rate      what the rule checks                                                                 
+----  -----------  --------  -------------------------------------------------------------------------------------
+R1    1            0.0001 %  one row per detection: the same satellite, date, time and place only once in a batch 
+R2    0            0.0000 %  coordinates are present and inside the Australia rectangle                           
+R3    0            0.0000 %  the date belongs to the period of the batch                                          
+R4    0            0.0000 %  the time is a real time of day, HHMM from 0000 to 2359                               
+R5    0            0.0000 %  confidence is low, nominal or high (after both codings are mapped)                   
+R6    0            0.0000 %  the satellite, and the type when present, exist in the reference tables              
+R7    0            0.0000 %  physical limits: fire power not negative, temperatures inside the range of the sensor
+  months touched: 2023-01 to 2023-12 (12 months) | table version: 3 | time: 8.1 s
+
+[gold] months recomputed, one partition at a time: 2023-01 to 2023-12 (12 months)
+  silver rows in these months: 1,782,337
+  gold/daily_activity      rows     360 | detections  1,782,337 | equal to silver: True | version 36
+  gold/cell_monthly        rows   5,121 | detections  1,782,337 | equal to silver: True | version 36
+  gold/type_monthly        rows      36 | detections  1,782,337 | equal to silver: True | version 36
+  gold/daynight_monthly    rows      60 | detections  1,782,337 | equal to silver: True | version 36
+  check gold = silver for every month: True | time: 29.9 s
+
+BATCH OK: std_2023

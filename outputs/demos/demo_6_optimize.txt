@@ -1,0 +1,52 @@
+# 06_demo_6_optimize.py
+# run on 2026-12-14 06:33 UTC
+DEMO 6 - OPTIMISATION: COMPACTION AND Z-ORDER
+
+--- A. Compaction of small files --------------------------------------------------------------------
+table                partitions  files before  files after  removed  added  size kB     same rows
+-------------------  ----------  ------------  -----------  -------  -----  ----------  ---------
+meta/batch_tracking  1           16            1            16       1      85 -> 7     True     
+meta/lineage_log     1           6             1            6        1      24 -> 6     True     
+meta/quality_log     1           5             1            5        1      17 -> 4     True     
+gold/daily_activity  37          37            37           0        0      262 -> 262  True     
+The log tables go from many tiny files to 1 file. The rows are the same.
+gold/daily_activity does not change: it has 1 file per month partition already.
+compact() merges files INSIDE a partition. It never merges two partitions.
+
+--- B. Z-order of silver/detections on (latitude, longitude) ----------------------------------------
+test query: SELECT count(*), sum(frp_mw) FROM silver WHERE latitude BETWEEN -13.5 AND -12.5 AND longitude BETWEEN 131.0 AND 132.5
+We try three target file sizes, 4, 8, 16 MiB. The last one stays.
+
+z_order(target  4 MiB) ran in 5.4 s: 6 files removed, 75 files added -> table version 7
+z_order(target  8 MiB) ran in 5.1 s: 75 files removed, 36 files added -> table version 8
+z_order(target 16 MiB) ran in 4.9 s: 36 files removed, 17 files added -> table version 9
+
+state of the table                        files  table MB  files touching the rectangle  MB to read     query time (median of 5)
+----------------------------------------  -----  --------  ----------------------------  -------------  ------------------------
+before: files as the pipeline wrote them  6      389.9     6 of 6 (100 %)                389.9 (100 %)  78.1 ms                 
+Z-order, target file size 4 MiB           75     248.7     21 of 75 (28 %)               70.2 (28 %)    209.9 ms                
+Z-order, target file size 8 MiB           36     242.2     18 of 36 (50 %)               121.2 (50 %)   107.9 ms                
+Z-order, target file size 16 MiB          17     235.8     11 of 17 (65 %)               164.4 (70 %)   80.1 ms                 
+'files touching the rectangle' = files whose min and max of latitude and longitude overlap the rectangle.
+The Arrow scanner keeps the same files: 6 of 6 before, 11 of 17 after.
+
+Kept: 16 MiB. The query reads 164.4 MB instead of 389.9 MB (2.4 times less), query time 78.1 ms -> 80.1 ms.
+Two effects add up: the rewritten table is smaller (389.9 -> 235.8 MB; we did not study why), and the reader
+opens only the files that touch the rectangle (11 of 17 files).
+Fastest state in this run: 'before: files as the pipeline wrote them'. State that reads the least data: 'Z-order, target file size 4 MiB'.
+What we learn: small files skip more data, but every file costs one more request to the storage.
+On a small table, too many small files make the query slower. The file size is a setting to measure.
+answer of the query in every state: (49674, 425801.7) -> same: True | rows of the table: 4,136,275
+
+How the files cover the map after the Z-order (first 6 files of one year):
+file                      rows     MB     latitude min  latitude max  longitude min  longitude max
+------------------------  -------  -----  ------------  ------------  -------------  -------------
+acq_year=2023/part-00000  284,672  16.20  -32.00        -13.00        128.00         153.62       
+acq_year=2023/part-00001  285,696  16.10  -28.00        -12.00        128.00         153.52       
+acq_year=2023/part-00002  287,744  16.20  -43.49        -10.08        128.00         151.37       
+acq_year=2023/part-00003  288,768  16.10  -39.98        -9.26         128.00         148.99       
+acq_year=2023/part-00004  283,648  16.20  -39.98        -13.89        113.67         152.57       
+acq_year=2023/part-00005  283,648  16.20  -35.12        -16.12        114.03         128.00       
+Limit: the old files are still on the disk, for time travel. Only VACUUM frees the space (see demo 3).
+
+DEMO 6 OK

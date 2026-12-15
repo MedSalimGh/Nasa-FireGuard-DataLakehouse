@@ -1,0 +1,26 @@
+# 04_gold_aggregate.py --month 2025-02
+# run on 2026-12-14 06:32 UTC
+
+[gold] months recomputed, one partition at a time: 2025-02
+  silver rows in these months: 36,504
+  gold/daily_activity      rows      28 | detections     36,504 | equal to silver: True | version 37
+  gold/cell_monthly        rows     368 | detections     36,504 | equal to silver: True | version 37
+  gold/type_monthly        rows       3 | detections     36,504 | equal to silver: True | version 37
+  gold/daynight_monthly    rows       5 | detections     36,504 | equal to silver: True | version 37
+  check gold = silver for every month: True | time: 4.6 s
+
+Data files per month partition, before and after the recompute of 2025-02:
+  gold/daily_activity      version 36 -> 37 | partitions with the same file: 36 | partitions with a new file: 2025-02
+  gold/cell_monthly        version 36 -> 37 | partitions with the same file: 36 | partitions with a new file: 2025-02
+  gold/type_monthly        version 36 -> 37 | partitions with the same file: 36 | partitions with a new file: 2025-02
+  gold/daynight_monthly    version 36 -> 37 | partitions with the same file: 36 | partitions with a new file: 2025-02
+
+Detail for gold/daily_activity (4 partitions as an example):
+month    file before                      file after                       status   
+-------  -------------------------------  -------------------------------  ---------
+2023-01  part-00000-8590bbc4-e494-493...  part-00000-8590bbc4-e494-493...  same file
+2023-02  part-00000-4c257a9d-ce11-4f3...  part-00000-4c257a9d-ce11-4f3...  same file
+2025-02  part-00000-435dd543-3282-46a...  part-00000-5966bd38-b1ed-483...  REPLACED 
+2026-12  part-00000-05618f6a-0423-4bc...  part-00000-05618f6a-0423-4bc...  same file
+
+Only the partition 2025-02 was rewritten: True

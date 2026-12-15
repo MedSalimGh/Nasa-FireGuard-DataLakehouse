@@ -1,0 +1,105 @@
+# 06_demo_2_merge_audit.py
+# run on 2026-12-14 06:32 UTC
+DEMO 2 - CORRECTION BY MERGE, THEN AUDIT WITH TIME TRAVEL
+
+--- 1. The correction batch (SIMULATED and announced) -----------------------------------------------
+file      data/landing/corrections/SIMULATED_correction_2025_type.csv
+batch id  corr_2025_SIMULATED   |   rows 584   |   marked in the manifest: SIMULATED
+content   584 detections of 2025: NASA's file says type 0 (presumed vegetation fire),
+          the correction says type 2 (other static land source). Only the column 'type' changes.
+model     in May 2025 NASA really fixed a bug of this column and rebuilt its files (FIRMS user guide).
+
+--- 2. The batch crosses the pipeline: landing -> bronze -> silver (MERGE) -> gold ------------------
+
+[bronze] batch corr_2025_SIMULATED  <-  SIMULATED_correction_2025_type.csv
+  rows in the raw file: 584 | rows in bronze for this batch: 584 | equal: True
+  columns of the file: 15 | NEW columns added to the table: (none) | columns absent from the file, filled with NULL: (none)
+  values that could not be converted to their type: 0
+  table version: 3 -> 4 | columns of the table now: 18 | time: 3.7 s
+
+[silver] batch corr_2025_SIMULATED (bronze version 4)  ->  MERGE
+  rows read from bronze: 584
+  valid rows: 584 (inserted 0, updated 584, unchanged 0) | rows in quarantine: 0
+  check: 584 = 0 + 584 + 0 + 0  ->  True
+rule  rows failed  rate      what the rule checks                                                                 
+----  -----------  --------  -------------------------------------------------------------------------------------
+R1    0            0.0000 %  one row per detection: the same satellite, date, time and place only once in a batch 
+R2    0            0.0000 %  coordinates are present and inside the Australia rectangle                           
+R3    0            0.0000 %  the date belongs to the period of the batch                                          
+R4    0            0.0000 %  the time is a real time of day, HHMM from 0000 to 2359                               
+R5    0            0.0000 %  confidence is low, nominal or high (after both codings are mapped)                   
+R6    0            0.0000 %  the satellite, and the type when present, exist in the reference tables              
+R7    0            0.0000 %  physical limits: fire power not negative, temperatures inside the range of the sensor
+  months touched: 2025-01 to 2025-12 (12 months) | table version: 4 | time: 5.0 s
+
+[gold] months recomputed, one partition at a time: 2025-01 to 2025-12 (12 months)
+  silver rows in these months: 1,247,848
+  gold/daily_activity      rows     365 | detections  1,247,848 | equal to silver: True | version 49
+  gold/cell_monthly        rows   5,191 | detections  1,247,848 | equal to silver: True | version 49
+  gold/type_monthly        rows      36 | detections  1,247,848 | equal to silver: True | version 49
+  gold/daynight_monthly    rows      60 | detections  1,247,848 | equal to silver: True | version 49
+  check gold = silver for every month: True | time: 28.5 s
+
+--- 3. MERGE metrics (transaction log of silver/detections, version 4) ------------------------------
+operation  MERGE   at 2026-12-14 06:32:31 UTC   batch corr_2025_SIMULATED
+predicate  t.detection_id = s.detection_id AND t.acq_year = s.acq_year AND t.acq_year = 2025
+metric                    value      meaning                                       
+------------------------  ---------  ----------------------------------------------
+num_source_rows           584        rows of the correction batch                  
+num_target_rows_updated   584        rows of silver replaced by the corrected row  
+num_target_rows_inserted  0          rows that silver did not know                 
+num_target_rows_copied    1,247,264  rows of the touched files, rewritten unchanged
+num_target_files_removed  2          files replaced                                
+num_target_files_added    2          new files                                     
+execution_time_ms         1,376      duration of the MERGE                         
+silver now: 4,136,275 rows, 4,136,275 distinct detection_id (no double row: True)
+
+--- 4. Audit: the indicator BEFORE (version 37) and AFTER (version 49) of gold/type_monthly ---------
+month       type 0 before  type 0 after  change  type 2 before  type 2 after  change
+----------  -------------  ------------  ------  -------------  ------------  ------
+2025-01     72,458         72,388        -70     691            761           70    
+2025-02     35,764         35,726        -38     654            692           38    
+2025-03     30,195         30,141        -54     713            767           54    
+2025-04     52,226         52,138        -88     962            1,050         88    
+2025-05     120,615        120,573       -42     999            1,041         42    
+2025-06     91,553         91,519        -34     1,078          1,112         34    
+2025-07     89,700         89,664        -36     1,017          1,053         36    
+2025-08     119,828        119,761       -67     1,011          1,078         67    
+2025-09     110,149        110,091       -58     973            1,031         58    
+2025-10     311,732        311,683       -49     973            1,022         49    
+2025-11     129,089        129,060       -29     823            852           29    
+2025-12     72,976         72,957        -19     797            816           19    
+TOTAL 2025  1,236,285      1,235,701     -584    10,691         11,275        584   
+Indicator 'vegetation-fire detections of 2025': 1,236,285 -> 1,235,701 (-584).
+Detections of static land sources: 10,691 -> 11,275 (+584).
+The sum of the two types does not move: 1,246,976 = 1,246,976 -> True
+Both numbers stay readable: a report made before the correction can be reproduced and explained.
+
+--- 5. Audit trail: who changed these rows? ---------------------------------------------------------
+silver rows that now carry _batch_id = 'corr_2025_SIMULATED': 584
+bronze keeps what we received, in two partitions (nothing is overwritten):
+_batch_id            rows  type 0  type 2
+-------------------  ----  ------  ------
+std_2025             584   584     0     
+corr_2025_SIMULATED  584   0       584   
+lineage log of this batch:
+source                                      version  target                  version  operation                    rows
+------------------------------------------  -------  ----------------------  -------  ---------------------------  ----
+landing/SIMULATED_correction_2025_type.csv  NULL     bronze/fire_detections  4        APPEND                       584 
+bronze/fire_detections                      4        silver/detections       4        MERGE                        584 
+silver/detections                           4        gold/type_monthly       38       OVERWRITE month = '2025-01'  3   
+silver/detections                           4        gold/type_monthly       39       OVERWRITE month = '2025-02'  3   
+silver/detections                           4        gold/type_monthly       40       OVERWRITE month = '2025-03'  3   
+silver/detections                           4        gold/type_monthly       41       OVERWRITE month = '2025-04'  3   
+silver/detections                           4        gold/type_monthly       42       OVERWRITE month = '2025-05'  3   
+silver/detections                           4        gold/type_monthly       43       OVERWRITE month = '2025-06'  3   
+silver/detections                           4        gold/type_monthly       44       OVERWRITE month = '2025-07'  3   
+silver/detections                           4        gold/type_monthly       45       OVERWRITE month = '2025-08'  3   
+silver/detections                           4        gold/type_monthly       46       OVERWRITE month = '2025-09'  3   
+silver/detections                           4        gold/type_monthly       47       OVERWRITE month = '2025-10'  3   
+silver/detections                           4        gold/type_monthly       48       OVERWRITE month = '2025-11'  3   
+silver/detections                           4        gold/type_monthly       49       OVERWRITE month = '2025-12'  3   
+
+checks: rows updated = rows of the correction (584 = 584), indicator moved by the same number (584), no double row -> True
+DEMO 2 OK
+(saved in outputs/demos/demo_2_merge_audit.txt)

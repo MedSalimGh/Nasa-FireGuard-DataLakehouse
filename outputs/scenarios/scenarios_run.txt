@@ -1,0 +1,123 @@
+# 05_run_scenarios.py
+# run on 2026-12-14 06:34 UTC
+ANALYSIS SCENARIOS - every query reads gold tables only
+gold versions read: daily_activity v51, cell_monthly v51, type_monthly v51, daynight_monthly v51
+
+--- S1. When is the fire season, and how does the activity change from year to year? ----------------
+query sql/scenarios/S1_fire_season.sql -> 36 rows -> outputs/scenarios/S1_fire_season.csv and .png
+year  month_number  month    detections  reliable_detections  tropics_detections  fire_power_gw  share_of_year_pct
+----  ------------  -------  ----------  -------------------  ------------------  -------------  -----------------
+2023  1             2023-01  11,152      9,634                4,847               165.70         0.60             
+2023  2             2023-02  17,145      15,336               4,026               228.20         1.00             
+2023  3             2023-03  58,400      51,647               37,751              901.40         3.30             
+2023  4             2023-04  81,459      74,840               40,180              842.10         4.60             
+2023  5             2023-05  172,736     156,400              148,330             1,366.10       9.70             
+2023  6             2023-06  76,862      71,657               67,788              709.90         4.30             
+2023  7             2023-07  56,421      53,180               48,143              425.20         3.20             
+2023  8             2023-08  95,649      86,888               73,832              834.80         5.40             
+... (28 more rows in the CSV file)
+numbers for the interpretation:
+  - 2023: 1,782,337 detections | peak 2023-10 with 552,492 (31.0 % of the year) | August to November 62.5 % | north of the tropic 78.9 % | fire power 21,546 GW
+  - 2024: 1,059,319 detections | peak 2024-10 with 199,546 (18.8 % of the year) | August to November 54.5 % | north of the tropic 80.0 % | fire power 11,484 GW
+  - 2025: 1,247,801 detections | peak 2025-10 with 312,788 (25.1 % of the year) | August to November 54.1 % | north of the tropic 79.6 % | fire power 14,178 GW
+
+--- S2. Where are the most active places? -----------------------------------------------------------
+query sql/scenarios/S2_active_places.sql -> 770 rows -> outputs/scenarios/S2_active_places.csv and .png
+rank  cell_lat  cell_lon  detections  reliable_detections  active_months  fire_power_gw  share_pct  cumulated_share_pct
+----  --------  --------  ----------  -------------------  -------------  -------------  ---------  -------------------
+1     -17       125       35,671      32,008               29             267.20         0.87       0.90               
+2     -13       134       35,443      31,902               25             304.40         0.87       1.70               
+3     -13       133       34,711      32,223               26             239.80         0.85       2.60               
+4     -14       132       34,611      31,392               33             270.80         0.85       3.40               
+5     -17       130       34,515      31,151               27             347.80         0.84       4.30               
+6     -14       131       30,557      27,529               34             277.00         0.75       5.00               
+7     -15       130       29,511      26,418               29             231.60         0.72       5.70               
+8     -14       130       29,343      26,366               29             300.00         0.72       6.50               
+... (762 more rows in the CSV file)
+numbers for the interpretation:
+  - 770 squares with detections, 4,089,457 detections
+  - top 5: #1 (-17, 125) 35,671 = 0.87 %; #2 (-13, 134) 35,443 = 0.87 %; #3 (-13, 133) 34,711 = 0.85 %; #4 (-14, 132) 34,611 = 0.85 %; #5 (-17, 130) 34,515 = 0.84 %
+  - the 90 busiest squares (12 % of the squares) hold 50 % of the detections
+  - squares fully north of 23 S hold 78.1 % of the detections
+
+--- S3. How strong are the fires, by day and by night? ----------------------------------------------
+query sql/scenarios/S3_day_night_power.sql -> 72 rows -> outputs/scenarios/S3_day_night_power.csv and .png
+month    year  daynight  detections  detections_with_power  frp_mean_mw  saturated_pct  share_of_month_pct
+-------  ----  --------  ----------  ---------------------  -----------  -------------  ------------------
+2023-01  2023  D         6,894       6,885                  22.37        14.96          61.80             
+2023-01  2023  N         4,258       4,258                  2.75         1.03           38.20             
+2023-02  2023  D         8,720       8,708                  22.19        19.76          50.90             
+2023-02  2023  N         8,425       8,425                  4.16         2.42           49.10             
+2023-03  2023  D         36,525      36,505                 21.86        17.43          62.50             
+2023-03  2023  N         21,875      21,875                 4.72         1.69           37.50             
+2023-04  2023  D         61,656      61,644                 13.02        7.87           75.70             
+2023-04  2023  N         19,803      19,803                 1.99         0.55           24.30             
+... (64 more rows in the CSV file)
+numbers for the interpretation:
+  - 2023 night: 703,736 detections, mean 4.48 MW, saturated 1.6 %
+  - 2024 night: 365,017 detections, mean 3.71 MW, saturated 1.2 %
+  - 2025 night: 457,626 detections, mean 3.93 MW, saturated 1.2 %
+  - 2023 day: 1,078,601 detections, mean 17.05 MW, saturated 14.6 %
+  - 2024 day: 694,302 detections, mean 14.60 MW, saturated 10.9 %
+  - 2025 day: 790,175 detections, mean 15.67 MW, saturated 11.8 %
+  - all checked years: 62.7 % of the detections are made by day
+
+--- S4. Which detections are vegetation fires, and which are other heat sources?   [lakehouse feature: schema evolution] ---
+query sql/scenarios/S4_detection_types.sql -> 10 rows -> outputs/scenarios/S4_detection_types.csv and .png
+period        type_code  type_label                detections  share_pct
+------------  ---------  ------------------------  ----------  ---------
+2023 checked  0          presumed vegetation fire  1,767,769   99.18    
+2023 checked  2          other static land source  13,561      0.76     
+2023 checked  3          offshore                  1,007       0.06     
+2024 checked  0          presumed vegetation fire  1,047,690   98.90    
+2024 checked  2          other static land source  10,765      1.02     
+2024 checked  3          offshore                  864         0.08     
+2025 checked  0          presumed vegetation fire  1,235,654   99.03    
+2025 checked  2          other static land source  11,275      0.90     
+... (2 more rows in the CSV file)
+numbers for the interpretation:
+  - 2026 live: 46,759 detections | type NA 46,759 (100.0 %)
+  - 2026 live: 46,759 live detections have no type. With 0 instead of NULL they would all count as vegetation fires.
+  - 2025 checked: 1,247,801 detections | type 0 1,235,654 (99.03 %), type 2 11,275 (0.9 %), type 3 872 (0.07 %)
+  - 2024 checked: 1,059,319 detections | type 0 1,047,690 (98.9 %), type 2 10,765 (1.02 %), type 3 864 (0.08 %)
+  - 2023 checked: 1,782,337 detections | type 0 1,767,769 (99.18 %), type 2 13,561 (0.76 %), type 3 1,007 (0.06 %)
+
+--- S5. How does the current week compare with the same days of past years? -------------------------
+query sql/scenarios/S5_week_vs_past_years.sql -> 28 rows -> outputs/scenarios/S5_week_vs_past_years.csv and .png
+month_day  year  data_quality  detections  reliable_detections  fire_power_mw
+---------  ----  ------------  ----------  -------------------  -------------
+12-06      2023  standard      11,123      10,115               121,828.00   
+12-06      2024  standard      2,035       1,953                18,290.00    
+12-06      2025  standard      3,283       2,630                31,811.00    
+12-06      2026  NRT           6,652       5,950                90,396.00    
+12-07      2023  standard      15,238      12,321               190,841.00   
+12-07      2024  standard      2,200       1,894                16,307.00    
+12-07      2025  standard      2,475       2,140                26,933.00    
+12-07      2026  NRT           7,060       6,372                98,923.00    
+... (20 more rows in the CSV file)
+numbers for the interpretation:
+  - 2023: 68,472, 2024: 19,761, 2025: 25,269, 2026: 42,670 detections on the 7 days
+  - 2026 against the mean of 3 past years (37,834): +13 %
+  - 2026 against 2025: +69 %
+
+--- S6. What did we publish before the correction, and what do we publish after it?   [lakehouse feature: time travel] ---
+query sql/scenarios/S6_audit_time_travel.sql -> 36 rows -> outputs/scenarios/S6_audit_time_travel.csv and .png
+month    type_code  type_label                detections_before  detections_after  change
+-------  ---------  ------------------------  -----------------  ----------------  ------
+2025-01  0          presumed vegetation fire  72,458             72,388            -70   
+2025-01  2          other static land source  691                761               70    
+2025-01  3          offshore                  26                 26                0     
+2025-02  0          presumed vegetation fire  35,764             35,726            -38   
+2025-02  2          other static land source  654                692               38    
+2025-02  3          offshore                  86                 86                0     
+2025-03  0          presumed vegetation fire  30,195             30,141            -54   
+2025-03  2          other static land source  713                767               54    
+... (28 more rows in the CSV file)
+numbers for the interpretation:
+  - type 0: 1,236,285 before -> 1,235,701 after (-584)
+  - type 2: 10,691 before -> 11,275 after (+584)
+  - type 3: 872 before -> 872 after (+0)
+  - total of 2025 before 1,247,848 = after 1,247,848
+  - gold/type_monthly version 37 (before the batch corr_2025_SIMULATED) and version 49 (after)
+
+6 scenario(s) done. SCENARIOS OK

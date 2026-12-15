@@ -1,0 +1,5 @@
+2026-12-14 01:13 UTC | batches: std_2025, std_2024 | total time 91.8 s | peak memory of the Python process 1,731 MB (limit of the subject: 8,000 MB)
+2026-12-14 01:22 UTC | batches: std_2023 | total time 42.9 s | peak memory of the Python process 2,243 MB (limit of the subject: 8,000 MB)
+2026-12-14 01:51 UTC | batches: nrt_20261214T0042, std_2025, std_2024, std_2023 | total time 140.5 s | peak memory of the Python process 3,033 MB (limit of the subject: 8,000 MB)
+2026-12-14 06:10 UTC | batches: nrt_20261214T0042, std_2025, std_2024, std_2023 | total time 141.8 s | peak memory of the Python process 3,029 MB (limit of the subject: 8,000 MB)
+2026-12-14 06:31 UTC | batches: nrt_20261214T0042, std_2025, std_2024, std_2023 | total time 135.7 s | peak memory of the Python process 3,037 MB (limit of the subject: 8,000 MB)

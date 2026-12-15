@@ -1,0 +1,42 @@
+# concurrent_writes.py
+# run on 2026-12-14 06:34 UTC
+LAB - CONCURRENT WRITES ON ONE DELTA TABLE
+storage: SeaweedFS (S3 API) | writer library: deltalake 1.6.6 | no extra lock service configured
+
+--- A. 4 writers, 10 appends each, started together ---
+measure                                        value
+---------------------------------------------  -----
+appends tried                                  40   
+appends that reported success                  40   
+appends that reported an error                 0    
+rows expected = successes x rows per append    200  
+rows really in the table                       200  
+distinct (writer, append) groups in the table  40   
+table version at the end (0 = creation)        40   
+time                                           4.0 s
+every append that reported success is in the table, once, and each one has its own version: True
+versions in the log: 0 to 40, 41 entries, no hole: True
+
+--- B. 2 writers update THE SAME row with MERGE at the same moment, 10 rounds ---
+measure                                              value   
+---------------------------------------------------  --------
+MERGE tried                                          20      
+rounds where both writers had read the same version  10 of 10
+MERGE that reported success                          10      
+MERGE that reported an error                         10      
+value of the counter at the end                      10      
+table version at the end (0 = creation)              10      
+time                                                 3.4 s   
+counter = number of MERGE that reported success (no update lost, none counted twice): True
+  error seen: CommitFailedError: Failed to commit transaction: Commit failed: a concurrent transactions added new data. Help: This transaction's query must be rerun to include the new data. Also, if you don't care to require this check to pass in the future, the isolation level can be set to Snapshot Isolation.
+
+--- What we learn ---
+- Appends from 4 writers at the same time: 40 of 40 kept, each with its own version.
+- Two writers on the same row: 10 MERGE won, 10 were refused with an error. The counter is 10: no update was lost.
+  The writer that loses is told so (CommitFailedError). It must read the table again and run again.
+- Our pipeline has ONE writer at a time. It does not retry a lost MERGE by itself:
+  with two pipelines at the same time, a batch could fail and would have to be run again.
+- This test is small (seconds, one laptop). It is a measure, not a proof for a production load.
+
+CONCURRENCY LAB OK
+(saved in outputs/lab/concurrent_writes.txt)

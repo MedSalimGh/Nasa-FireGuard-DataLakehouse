@@ -1,0 +1,107 @@
+# tools/fresh_clone_test.py
+FRESH CLONE TEST - a second copy of the project, rebuilt from the repository alone
+# run on 2026-12-14 07:12 UTC | win32 | Python 3.12.0
+
+--- 1. git clone of the last commit -----------------------------------------------------------------
+commit tested: c02ac8c Fresh-clone test, run 3 (stricter: the clone writes every compared file): OK
+files changed in this project and not committed (they are NOT in the clone): 0
+git clone: OK in 0 s | 157 files in the clone
+not in the clone, as planned: .env, .venv, storage_data, the 3 yearly files -> True
+our proof files came with the clone (outputs/ is committed): 68 files, deleted in the clone now -> 0 left
+so every result or proof file compared in section 7 is written by the clone itself
+
+--- 2. A new Python environment, then pip install -r requirements.txt -------------------------------
+python -m venv .venv: OK in 4 s
+pip install --no-cache-dir -r requirements.txt: OK in 48 s (packages downloaded again from pypi.org)
+
+--- 3. A new .env, with another S3 port (8334) ------------------------------------------------------
+make_env.py: .env created with random local keys (not shown, never committed).
+S3_ENDPOINT changed by hand to http://localhost:8334 (the keys are not shown)
+
+--- 4. The storage server of the clone, then the environment check ----------------------------------
+storage of the clone answers on port 8334: True
+00_check_env.py: ENV OK
+
+--- 5. The three yearly files: copied, then checked against the manifest of the clone ---------------
+3 files copied from this project (336 MB). They were NOT downloaded again:
+the download step itself (python scripts/01_download_data.py --yearly) is not tested by this run.
+01_download_data.py --verify: All files match the manifest.
+(the frozen live file and the manifest come from Git: their checksums survive the clone)
+
+--- 6. The golden run in the clone ------------------------------------------------------------------
+21 of 21 steps run in 312 seconds (5.2 minutes).
+GOLDEN RUN OK
+memory line of the pipeline in the clone: batches: nrt_20261214T0042, std_2025, std_2024, std_2023 | total time 137.7 s | peak memory of the Python process 2,992 MB (limit of the subject: 8,000 MB)
+folder sizes of the clone after one full rebuild, in MB: .venv 618 | data 340 | storage_data 1,439 | whole clone 2,411
+storage_data of this project, after several rebuilds, in MB: 362 (the storage server gives the space of deleted files back later, with no command from us; we did not study when)
+
+--- 7. Same results as this project? ----------------------------------------------------------------
+result files with the same content (6 scenario CSV files + the quality matrix): 7 of 7
+tables with the same rows, files, version and columns in the catalog: 13 of 13
+proof files compared line by line (times, dates and file names ignored): 14 files, 32 lines differ
+proof files of this project that the golden run does not write, so not compared: 8 (governance/lineage_trace_2024-10_type0.txt, lab/lab_output.txt, livrables/build_L1.txt, livrables/build_L2.txt, livrables/build_L3.txt, livrables/typed_numbers.txt, profiling/profile_report.md, profiling/schema_diff.md)
+every line that differs is listed here (cut at 150 characters). Expected kinds: sizes in MB (a Parquet
+file is not byte for byte the same at each write), the name of a file in an error message, and in
+demo 6 the name of the fastest state, because it follows the measured times:
+   catalog/catalog.md: -| bronze | `bronze/fire_detections` | 4,137,272 | 5 | 95.75 | 7 | _batch_id | <time> |
+   catalog/catalog.md: -| silver | `silver/detections` | 4,136,216 | 17 | 257.03 | 12 | acq_year | <time> |
+   catalog/catalog.md: +| bronze | `bronze/fire_detections` | 4,137,272 | 5 | 95.67 | 7 | _batch_id | <time> |
+   catalog/catalog.md: +| silver | `silver/detections` | 4,136,216 | 17 | 256.98 | 12 | acq_year | <time> |
+   catalog/catalog.md: -Total: 14 tables, 8,291,534 rows, 353.8 MB in 183 data files (current versions only).
+   catalog/catalog.md: +Total: 14 tables, 8,291,534 rows, 353.7 MB in 183 data files (current versions only).
+   catalog/catalog.md: -| Data files | 5 files, 95.75 MB |
+   catalog/catalog.md: +| Data files | 5 files, 95.67 MB |
+   catalog/catalog.md: -| Data files | 17 files, 257.03 MB |
+   catalog/catalog.md: +| Data files | 17 files, 256.98 MB |
+   catalog/catalog_run.txt: -bronze bronze/fire_detections 4,137,272 4,137,272 5 95.75 7 18
+   catalog/catalog_run.txt: -silver silver/detections 4,136,216 4,136,216 17 257.03 12 30
+   catalog/catalog_run.txt: +bronze bronze/fire_detections 4,137,272 4,137,272 5 95.67 7 18
+   catalog/catalog_run.txt: +silver silver/detections 4,136,216 4,136,216 17 256.98 12 30
+   demos/demo_3_gdpr_erasure.txt: -bronze/fire_detections 2 52.3 0, 1, 2, 3, 4 0
+   demos/demo_3_gdpr_erasure.txt: -silver/detections 121 1,030.9 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 none
+   demos/demo_3_gdpr_erasure.txt: +bronze/fire_detections 2 52.2 0, 1, 2, 3, 4 0
+   demos/demo_3_gdpr_erasure.txt: +silver/detections 121 1,031.0 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 none
+   demos/demo_5_history_bronze_fire_detections.txt: -6 <time> VACUUM START 2 old files to delete, 52.3 MB, retention 0 h The cleaning starts. It is written in the log, so it can be audited.
+   demos/demo_5_history_bronze_fire_detections.txt: +6 <time> VACUUM START 2 old files to delete, 52.2 MB, retention 0 h The cleaning starts. It is written in the log, so it can be audited.
+   demos/demo_5_history_silver_detections.txt: -11 <time> VACUUM START 121 old files to delete, 1,030.9 MB, retention 0 h The cleaning starts. It is written in the log, so it can be audited.
+   demos/demo_5_history_silver_detections.txt: +11 <time> VACUUM START 121 old files to delete, 1,031.0 MB, retention 0 h The cleaning starts. It is written in the log, so it can be audited.
+   demos/demo_6_optimize.txt: -before: files as the pipeline wrote them 6 389.9 6 of 6 (100 %) 389.9 (100 %) <duration>
+   demos/demo_6_optimize.txt: +before: files as the pipeline wrote them 6 390.0 6 of 6 (100 %) 390.0 (100 %) <duration>
+   demos/demo_6_optimize.txt: -Kept: 16 MiB. The query reads 164.4 MB instead of 389.9 MB (2.4 times less), query time <duration> -> <duration>.
+   demos/demo_6_optimize.txt: -Two effects add up: the rewritten table is smaller (389.9 -> 235.8 MB; we did not study why), and the reader
+   demos/demo_6_optimize.txt: +Kept: 16 MiB. The query reads 164.4 MB instead of 390.0 MB (2.4 times less), query time <duration> -> <duration>.
+   demos/demo_6_optimize.txt: +Two effects add up: the rewritten table is smaller (390.0 -> 235.8 MB; we did not study why), and the reader
+   demos/demo_6_optimize.txt: -Fastest state in this run: 'before: files as the pipeline wrote them'. State that reads the least data: 'Z-order, target file size 4 MiB'.
+   demos/demo_6_optimize.txt: +Fastest state in this run: 'Z-order, target file size 16 MiB'. State that reads the least data: 'Z-order, target file size 4 MiB'.
+   governance/lineage_trace.txt: -InvalidInputException: Invalid Input Error: reading the stream registered as 'silver_then' failed: IOError: Could not open Parquet input source 'acq_
+   governance/lineage_trace.txt: +InvalidInputException: Invalid Input Error: reading the stream registered as 'silver_then' failed: IOError: Could not open Parquet input source 'acq_
+
+--- 8. Three commands of the runbook that the golden run does not use -------------------------------
+command                                                                        seconds  result  last line
+python scripts/inspect_table.py --list                                             8.4  OK      meta/catalog                  meta    0        Generated list of every table: schema, version, rows, files
+python scripts/inspect_table.py gold/type_monthly --version 37 --rows 5            0.8  OK      51       WRITE      REQ-2026-001-SIMULATED  gold recompute of month 2025-05
+python scripts/09_trace_lineage.py --month 2024-10 --type 0                        2.4  OK      LINEAGE TRACE OK
+every one of these commands ran without error: True
+
+--- 9. The commands of the video script, replayed in the clone --------------------------------------
+shot           command                                                  seconds  result  last line
+shot 4         python scripts/05_run_scenarios.py --only S1                 5.0  OK      1 scenario(s) done. SCENARIOS OK
+shot 5         python scripts/05_run_scenarios.py --only S6                 4.4  OK      1 scenario(s) done. SCENARIOS OK
+shot 5         python scripts/06_demo_5_history.py                          0.3  OK      DEMO 5 OK
+shot 6         python scripts/08_quality_report.py                          1.7  OK      QUALITY REPORT OK
+shot 6         python scripts/09_trace_lineage.py                           3.1  OK      LINEAGE TRACE OK
+before shot 3  python scripts/reset_lakehouse.py --yes                      2.8  OK      The lakehouse is empty. The raw files in the landing zone are untouched.
+before shot 3  python scripts/run_pipeline.py --batch nrt_20261214T0042    14.1  OK      PIPELINE OK
+shot 3         python scripts/run_pipeline.py --list                        1.5  OK      5      corr_2025_SIMULATED  correction  584        15       yes        -       -       -
+shot 3         python scripts/run_pipeline.py --batch std_2025             47.6  OK      PIPELINE OK
+                 the line to show: columns of the file: 15 | NEW columns added to the table: instrument, type | columns absent from the file, filled with N
+                 the line to show: table version: 0 -> 1 | columns of the table now: 18 | time: 5.3 s
+shot 3         python scripts/06_demo_1_schema_evolution.py                 6.5  OK      DEMO 1 OK
+every command of the video script ran without error: True
+
+--- 10. Clean up ------------------------------------------------------------------------------------
+storage of the clone stopped: True
+clone deleted: True
+
+total time of the test: 8.2 minutes
+FRESH CLONE TEST OK

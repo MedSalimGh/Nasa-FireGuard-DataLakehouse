@@ -1,0 +1,7 @@
+# 03_silver_transform.py
+# run on 2026-12-14 06:32 UTC
+0 batches to process. Nothing written: the table version stays 3.
+
+uniqueness check: 4,136,275 rows in silver, 4,136,275 distinct detection_id -> True
+SILVER OK
+(saved in outputs/pipeline/03_silver_transform.txt)

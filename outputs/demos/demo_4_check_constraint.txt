@@ -1,0 +1,29 @@
+# 06_demo_4_check_constraint.py
+# run on 2026-12-14 06:33 UTC
+DEMO 4 - CHECK CONSTRAINT AND ATOMICITY
+
+--- 1. Add two CHECK constraints to silver/detections -----------------------------------------------
+constraints before: (none) | writer protocol 2
+  frp_not_negative: added. Every existing row was checked first.   CHECK (frp_mw IS NULL OR frp_mw >= 0)
+  confidence_known: added. Every existing row was checked first.   CHECK (confidence_level IN ('low', 'nominal', 'high'))
+constraints now: {'confidence_known': "confidence_level = 'low' OR confidence_level = 'nominal' OR confidence_level = 'high'", 'frp_not_negative': 'frp_mw IS NULL OR frp_mw >= 0'}
+writer protocol now 3 (a writer must know constraints to write here)
+
+--- 2. Try to write 2 rows in ONE transaction: 1 good row, 1 row with a negative fire power ---------
+detection_id    acq_date    confidence_level  frp_mw  verdict                     
+--------------  ----------  ----------------  ------  ----------------------------
+demo4-good-row  2026-12-08  nominal           12.50   good                        
+demo4-bad-row   2026-12-11  high              -5.00   BAD: breaks frp_not_negative
+before the write: version 6, 4,136,275 rows
+the write is REFUSED by the table:
+  DeltaError: Generic DeltaTable error: External error: Invalid data found: 1 rows failed validation check. Preview of invalid data: +---------------+-----------+--...
+
+--- 3. Atomicity: all rows or none ------------------------------------------------------------------
+                   before     after      same
+-----------------  ---------  ---------  ----
+table version      6          6          True
+rows in the table  4,136,275  4,136,275  True
+rows with the two test IDs in the table: 0  -> the GOOD row was not written either.
+A transaction is one unit. No reader ever sees half of a batch.
+
+DEMO 4 OK

@@ -1,0 +1,54 @@
+# 09_trace_lineage.py
+# run on 2026-12-14 06:34 UTC
+LINEAGE TRACE - where does one gold number come from?
+The number: gold/type_monthly, month 2025-10, type 2 (other static land source) = 1,022 detections
+
+--- 1. Gold: which write produced this number? ------------------------------------------------------
+batch or request     read silver version  wrote gold version  operation                    rows  at (UTC)           
+-------------------  -------------------  ------------------  ---------------------------  ----  -------------------
+std_2025             1                    10                  OVERWRITE month = '2025-10'  3     2026-12-14 06:30:28
+corr_2025_SIMULATED  4                    47                  OVERWRITE month = '2025-10'  3     2026-12-14 06:32:53
+The last write of this month is version 47 of gold/type_monthly (the table is now at version 51).
+The transaction log of the table says the same thing, by itself: WRITE {"mode": "Overwrite", "partitionBy": "[\"month\"]", "predicate": "month = '2025-10'"}, batch_id = corr_2025_SIMULATED, at 2026-12-14 06:32:52
+lineage log and transaction log agree: True
+
+--- 2. Silver: the rows behind the number -----------------------------------------------------------
+rows in silver/detections now, for this month and this type: 1,022
+gold number = silver count: True
+batch that brought the rows  raw file                            rows
+---------------------------  ----------------------------------  ----
+std_2025                     viirs-jpss1_2025_Australia.csv      973 
+corr_2025_SIMULATED          SIMULATED_correction_2025_type.csv  49  
+Replay by time travel: silver version 4 cannot be read any more.
+   InvalidInputException: Invalid Input Error: reading the stream registered as 'silver_then' failed: IOError: Could not open Parquet input source 'acq_year=2025/part-00000-aa4...
+   This is expected after the erasure demo: VACUUM removed the old files of silver for good.
+   The lineage log still says WHICH version produced the number. It cannot be replayed. This is the
+   price of a real erasure, and we say it.
+
+--- 3. Bronze: does every silver row still have its raw row? ----------------------------------------
+batch                silver rows  found in bronze, same batch, date, time and place
+-------------------  -----------  -------------------------------------------------
+std_2025             973          973                                              
+corr_2025_SIMULATED  49           49                                               
+every silver row has its raw row in bronze: True
+batch                read                                        version  wrote                   version  operation  rows     
+-------------------  ------------------------------------------  -------  ----------------------  -------  ---------  ---------
+std_2025             landing/viirs-jpss1_2025_Australia.csv      NULL     bronze/fire_detections  1        APPEND     1,247,851
+std_2025             bronze/fire_detections                      1        silver/detections       1        APPEND     1,247,848
+corr_2025_SIMULATED  landing/SIMULATED_correction_2025_type.csv  NULL     bronze/fire_detections  4        APPEND     584      
+corr_2025_SIMULATED  bronze/fire_detections                      4        silver/detections       4        MERGE      584      
+the lineage log has both steps (file -> bronze, bronze -> silver) for every batch: True
+
+--- 4. Raw files: are they still the files that were loaded? ----------------------------------------
+batch                real or simulated  file in data/landing                sha256 when loaded   sha256 today         same
+-------------------  -----------------  ----------------------------------  -------------------  -------------------  ----
+std_2025             real               viirs-jpss1_2025_Australia.csv      b2eebf1aa30df473...  b2eebf1aa30df473...  True
+corr_2025_SIMULATED  SIMULATED          SIMULATED_correction_2025_type.csv  b3e1978c3ce11ca9...  b3e1978c3ce11ca9...  True
+- std_2025: https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2025/viirs-jpss1_2025_Australia.csv
+- corr_2025_SIMULATED: Built by scripts/make_correction_batch.py from viirs-jpss1_2025_Australia.csv. Not a NASA file.
+
+--- Result ------------------------------------------------------------------------------------------
+gold number 1,022 = silver rows 1,022 = raw rows found in bronze, raw files unchanged: True
+
+LINEAGE TRACE OK
+(saved in outputs/governance/lineage_trace.txt)

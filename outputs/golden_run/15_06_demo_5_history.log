@@ -1,0 +1,74 @@
+# 06_demo_5_history.py
+# run on 2026-12-14 06:34 UTC
+DEMO 5 - HISTORY OF silver/detections
+table s3://lakehouse/silver/detections | current version 12 | 13 entries in the transaction log
+Each version is one small JSON file in the folder _delta_log/. The log IS the table: it lists the files to read.
+
+--- 1. Every version, with what it did and our comment ----------------------------------------------
+v   when (UTC)      operation       batch                what it did                                                                       our comment                                                               
+--  --------------  --------------  -------------------  --------------------------------------------------------------------------------  --------------------------------------------------------------------------
+0   12-14 06:29:49  WRITE           nrt_20261214T0042    +46,759 rows, +1 files, mode Append                                               A new batch is appended. Old files are not touched.                       
+1   12-14 06:30:07  WRITE           std_2025             +1,247,848 rows, +2 files, mode Append                                            A new batch is appended. Old files are not touched.                       
+2   12-14 06:30:45  WRITE           std_2024             +1,059,331 rows, +1 files, mode Append                                            A new batch is appended. Old files are not touched.                       
+3   12-14 06:31:27  WRITE           std_2023             +1,782,337 rows, +2 files, mode Append                                            A new batch is appended. Old files are not touched.                       
+4   12-14 06:32:31  MERGE           corr_2025_SIMULATED  584 updated, 0 inserted, 1,247,264 copied, files -2 +2                            Upsert: known rows are updated, new rows are inserted, in one transaction.
+5   12-14 06:33:07  ADD CONSTRAINT                       frp_not_negative: frp_mw IS NULL OR frp_mw >= 0                                   From now on the table refuses rows that break this rule.                  
+6   12-14 06:33:07  ADD CONSTRAINT                       confidence_known: confidence_level = 'low' OR confidence_level = 'nominal' OR...  From now on the table refuses rows that break this rule.                  
+7   12-14 06:33:23  OPTIMIZE                             Z-order: files -6 +75, target 4 MiB                                               Same rows, rewritten in other files. Readers see no difference.           
+8   12-14 06:33:30  OPTIMIZE                             Z-order: files -75 +36, target 8 MiB                                              Same rows, rewritten in other files. Readers see no difference.           
+9   12-14 06:33:37  OPTIMIZE                             Z-order: files -36 +17, target 16 MiB                                             Same rows, rewritten in other files. Readers see no difference.           
+10  12-14 06:33:46  MERGE                                59 rows deleted, 566,213 copied, files -2 +2                                      Erasure by key. The log keeps the join rule only, no coordinate.          
+11  12-14 06:34:02  VACUUM START                         121 old files to delete, 1,030.9 MB, retention 0 h                                The cleaning starts. It is written in the log, so it can be audited.      
+12  12-14 06:34:02  VACUUM END                           121 files deleted, status COMPLETED                                               Old versions that used these files cannot be read any more.               
+
+--- 2. Summary --------------------------------------------------------------------------------------
+operation       times
+--------------  -----
+ADD CONSTRAINT  2    
+MERGE           2    
+OPTIMIZE        3    
+VACUUM END      1    
+VACUUM START    1    
+WRITE           4    
+written by: delta-rs:py-1.6.6
+
+--- 3. One entry in full (the raw content of the log) -----------------------------------------------
+{
+  "clientVersion": "delta-rs.py-1.6.6",
+  "engineInfo": "delta-rs:py-1.6.6",
+  "note": "GDPR erasure REQ-2026-001-SIMULATED",
+  "operation": "MERGE",
+  "operationMetrics": {
+    "execution_time_ms": 1443,
+    "num_output_rows": 566213,
+    "num_source_rows": 59,
+    "num_target_files_added": 2,
+    "num_target_files_removed": 2,
+    "num_target_files_scanned": 0,
+    "num_target_files_skipped_during_scan": 17,
+    "num_target_rows_copied": 566213,
+    "num_target_rows_deleted": 59,
+    "num_target_rows_inserted": 0,
+    "num_target_rows_updated": 0,
+    "rewrite_time_ms": 747,
+    "scan_time_ms": 676
+  },
+  "operationParameters": {
+    "matchedPredicates": "[{\"actionType\":\"delete\"}]",
+    "mergePredicate": "t.acq_year = s.acq_year AND t.detection_id = s.detection_id",
+    "notMatchedBySourcePredicates": "[]",
+    "notMatchedPredicates": "[]"
+  },
+  "readVersion": 9,
+  "timestamp": 1797230026016,
+  "version": 10
+}
+
+--- 4. What the history is good for -----------------------------------------------------------------
+- Audit: who wrote what, when, with which batch (our pipeline adds 'batch_id' and 'note' to each commit).
+- Time travel: DeltaTable(path, version=N) reads the table as it was, while the files of version N exist.
+- Debugging: the metrics show how many rows and files each operation touched.
+- Limit: after VACUUM, the log still LISTS the old versions, but their files are gone.
+
+DEMO 5 OK
+(saved in outputs/demos/demo_5_history_silver_detections.txt)

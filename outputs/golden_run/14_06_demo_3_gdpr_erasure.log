@@ -1,0 +1,102 @@
+# 06_demo_3_gdpr_erasure.py
+# run on 2026-12-14 06:33 UTC
+DEMO 3 - RIGHT TO ERASURE (GDPR, ARTICLE 17)
+
+--- 1. The request (SIMULATED and announced) --------------------------------------------------------
+request   REQ-2026-001-SIMULATED: 'erase every detection located on my land'
+subject   one small square of the map, about 5 km wide. Its coordinates are NOT printed here:
+          they would point to the land again. They stay in the request form.
+form      data/requests/erasure_request_SIMULATED.json: a simulated file of the repository, kept so that
+          this demo can be replayed. It is outside the lakehouse: no table and no transaction log holds
+          these numbers. A real form is kept by the data protection officer, never in Git.
+
+--- 2. Where are the rows of this request? ----------------------------------------------------------
+table                         rows of the request  detail                             
+----------------------------  -------------------  -----------------------------------
+bronze/fire_detections        59                   std_2024: 12, std_2025: 47         
+silver/detections             59                   2024-06: 12, 2025-05: 47           
+silver/detections_quarantine  0                    rejected rows are personal data too
+gold: the rows are counted in 2 month(s) of the aggregate tables, inside a map square of 1 degree
+      (1 degree is about 100 km: a gold number does not point to one piece of land).
+
+--- 3. DELETE BY KEY in every row-level table (one transaction per table) ---------------------------
+table                         version before  version after  rows deleted  files replaced  files written  rows copied
+----------------------------  --------------  -------------  ------------  --------------  -------------  -----------
+bronze/fire_detections        4               5              59            2               2              2,307,201  
+silver/detections             9               10             59            2               2              566,213    
+silver/detections_quarantine  3               3              0             0               0              0          
+Only the files that hold the rows are rewritten. The other rows of these files are copied.
+
+Why 'by key'? A plain DELETE writes its WHERE clause in the transaction log, for ever:
+the coordinates of the land would stay in the history of the table. So we read the keys of the rows first,
+then we delete by key (MERGE ... WHEN MATCHED THEN DELETE). This is what the log of silver keeps:
+   operation MERGE | mergePredicate: t.acq_year = s.acq_year AND t.detection_id = s.detection_id | matched: [{"actionType":"delete"}] | note: GDPR erasure REQ-2026-001-SIMULATED
+
+--- 4. Gold is recomputed for the months touched ----------------------------------------------------
+
+[gold] months recomputed, one partition at a time: 2024-06 to 2025-05 (2 months)
+  silver rows in these months: 192,988
+  gold/daily_activity      rows      61 | detections    192,988 | equal to silver: True | version 51
+  gold/cell_monthly        rows     813 | detections    192,988 | equal to silver: True | version 51
+  gold/type_monthly        rows       6 | detections    192,988 | equal to silver: True | version 51
+  gold/daynight_monthly    rows      10 | detections    192,988 | equal to silver: True | version 51
+  check gold = silver for every month: True | time: 8.9 s
+month    detections in the 1-degree square before  after  change
+-------  ----------------------------------------  -----  ------
+2024-06  32                                        20     -12   
+2025-05  334                                       287    -47   
+
+--- 5. Proof: gone from the current version, but still readable in the old version ------------------
+table                         current version  rows of the request  old version  rows of the request
+----------------------------  ---------------  -------------------  -----------  -------------------
+bronze/fire_detections        5                0                    4            59                 
+silver/detections             10               0                    9            59                 
+silver/detections_quarantine  3                0                    3            0                  
+The DELETE is LOGICAL: the transaction log no longer lists the old files, but they are still on the disk.
+Anyone who can read the storage can still travel back in time. For the GDPR this is not enough.
+
+--- 6. VACUUM: the old files are deleted for ever ---------------------------------------------------
+vacuum(retention_hours=0, enforce_retention_duration=False, dry_run=False)
+table                         files deleted  MB freed  old versions readable before  old versions readable after
+----------------------------  -------------  --------  ----------------------------  ---------------------------
+bronze/fire_detections        2              52.3      0, 1, 2, 3, 4                 0                          
+silver/detections             121            1,030.9   0, 1, 2, 3, 4, 5, 6, 7, 8, 9  none                       
+silver/detections_quarantine  0              0.0       0, 1, 2, 3                    0, 1, 2, 3                 
+
+--- 7. Proof: the old version cannot be read any more -----------------------------------------------
+bronze/fire_detections version 4: read fails
+   InvalidInputException: Invalid Input Error: reading the stream registered as 't' failed: IOError: Could not open Parquet input source '_batch_id=std_2024/part-00000-9bbe19bc...
+silver/detections version 9: read fails
+   InvalidInputException: Invalid Input Error: reading the stream registered as 't' failed: IOError: Could not open Parquet input source 'acq_year=2024/part-00002-3f66579f-83a7...
+The price: time travel is lost for these tables, for every version that used a deleted file.
+We did NOT vacuum the gold tables: their old versions hold only counts per 1-degree square.
+
+--- 8. The erasure register (table meta/erasure_register) -------------------------------------------
+field                       value                                                                                                         
+--------------------------  --------------------------------------------------------------------------------------------------------------
+request_id                  REQ-2026-001-SIMULATED                                                                                        
+request_kind                SIMULATED request (study project)                                                                             
+legal_basis                 GDPR article 17, right to erasure                                                                             
+subject_reference           request form erasure_request_SIMULATED.json, outside the lakehouse (no coordinate stored here)                
+scope                       bronze/fire_detections, silver/detections, silver/detections_quarantine; gold recomputed for the months tou...
+requested_at                2026-12-14 06:33:39 UTC                                                                                       
+executed_at                 2026-12-14 06:34:06 UTC                                                                                       
+rows_deleted                {"bronze/fire_detections": 59, "silver/detections": 59, "silver/detections_quarantine": 0}                    
+versions_before             {"bronze/fire_detections": 4, "silver/detections": 9, "silver/detections_quarantine": 3}                      
+versions_after_delete       {"bronze/fire_detections": 5, "silver/detections": 10, "silver/detections_quarantine": 3}                     
+vacuum_at                   2026-12-14 06:34:05 UTC                                                                                       
+files_removed               123                                                                                                           
+old_version_readable_after  False                                                                                                         
+operator                    scripts/06_demo_3_gdpr_erasure.py (delta-rs:py-1.6.6)                                                         
+note                        Rows deleted in bronze, silver and quarantine, then VACUUM with retention 0. Announced as simulated.          
+The register proves WHAT was done and WHEN. It holds no coordinate and no erased value.
+
+--- Limits we know (said openly) --------------------------------------------------------------------
+- The raw CSV file in the landing zone still holds the rows. NASA also publishes them. A real erasure
+  must purge the raw file too, or keep a list of erased keys that the ingestion skips.
+- Our reset command rebuilds the lakehouse from the raw files: it would bring the rows back.
+- VACUUM deletes the objects through the S3 API. The storage engine frees the bytes later,
+  and backups keep their own copies.
+
+DEMO 3 OK
+(saved in outputs/demos/demo_3_gdpr_erasure.txt)

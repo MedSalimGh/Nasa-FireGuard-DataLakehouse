@@ -1,0 +1,33 @@
+# 00_check_env.py
+# run on 2026-12-14 07:20 UTC
+
+== 1. Versions
+python         3.12.0     OK
+deltalake      1.6.6      OK
+duckdb         2.0.0      OK
+pyarrow        26.0.1     OK
+seaweedfs-bin  4.48       OK
+weed           version 8000GB 4.48 pypi windows amd64
+VERSIONS OK
+
+== 2. Settings
+S3_ENDPOINT            http://localhost:8333
+S3_BUCKET              lakehouse
+AWS_REGION             us-east-1
+AWS_ACCESS_KEY_ID      lake... (20 characters)
+AWS_SECRET_ACCESS_KEY  (set, hidden)
+STORAGE_DIR            storage_data/   (inside the project folder)
+LANDING_DIR            data/landing/   (inside the project folder)
+SETTINGS OK
+
+== 3. Object storage
+endpoint http://localhost:8333 | bucket 'lakehouse'
+PUT ok | GET ok ('hello lakehouse') | LIST ok (1 object) | DELETE ok (True)
+a wrong key is refused: True
+STORAGE OK
+
+== 4. Delta round trip
+Delta table written (version 0), read by DuckDB through Arrow: [(3, 'silver')] | cleaned up
+DELTA ROUND TRIP OK
+
+ENV OK

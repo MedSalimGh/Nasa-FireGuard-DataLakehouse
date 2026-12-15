@@ -1,0 +1,69 @@
+# 06_demo_1_schema_evolution.py
+# run on 2026-12-14 06:32 UTC
+DEMO 1 - SCHEMA EVOLUTION
+The batch std_2025 (viirs-jpss1_2025_Australia.csv) brought 2 new columns: instrument, type
+
+--- 1. Schema of bronze/fire_detections at version 0 and at version 1 (time travel) -----------------
+column        type       in version 0  in version 1
+------------  ---------  ------------  ------------
+latitude      double     yes           yes         
+longitude     double     yes           yes         
+bright_ti4    double     yes           yes         
+scan          double     yes           yes         
+track         double     yes           yes         
+acq_date      date       yes           yes         
+acq_time      string     yes           yes         
+satellite     string     yes           yes         
+confidence    string     yes           yes         
+version       string     yes           yes         
+bright_ti5    double     yes           yes         
+frp           double     yes           yes         
+daynight      string     yes           yes         
+_source_file  string     yes           yes         
+_ingested_at  timestamp  yes           yes         
+_batch_id     string     yes           yes         
+instrument    string     -             yes  <- NEW 
+type          string     -             yes  <- NEW 
+columns: 16 -> 18   (the 3 technical columns are _source_file, _ingested_at, _batch_id)
+
+--- 2. Test on a small table: what happens when a file brings new columns? --------------------------
+step a  3 rows of the live batch written (16 columns)            -> version 0
+step b  3 rows with 18 columns, default mode                 -> REFUSED
+        SchemaMismatchError: Cannot cast schema, number of fields does not match: 18 vs 16
+        version still 0, rows still 3
+step c  the same 3 rows, with schema_mode="merge"                 -> accepted, version 1
+_batch_id          acq_date    instrument  type
+-----------------  ----------  ----------  ----
+nrt_20261214T0042  2026-12-06  NULL        NULL
+nrt_20261214T0042  2026-12-06  NULL        NULL
+nrt_20261214T0042  2026-12-06  NULL        NULL
+std_2025           2025-01-01  VIIRS       2   
+std_2025           2025-01-01  VIIRS       2   
+std_2025           2025-01-01  VIIRS       0   
+The 3 older rows have NULL in the new columns. Nothing was rewritten: old files stay as they are.
+
+--- 3. The real table: empty values (NULL) of the new columns, batch by batch -----------------------
+batch (in arrival order)  rows       instrument is NULL  type is NULL
+------------------------  ---------  ------------------  ------------
+nrt_20261214T0042         47,149     47,149              47,149      
+std_2025                  1,247,851  0                   0           
+std_2024                  1,059,409  0                   0           
+std_2023                  1,782,338  0                   0           
+
+--- 4. NULL or 0 for the rows that came before the new column? --------------------------------------
+In NASA's code list, type 0 is a real answer: 'presumed vegetation fire'.
+The live rows have no type yet: NASA classifies a detection only in the checked files, months later.
+how we count 'vegetation fire' detections (silver, all batches)             result   
+--------------------------------------------------------------------------  ---------
+our choice: NULL stays NULL (type = '0' only)                               4,051,756
+wrong choice: NULL becomes 0                                                4,098,515
+difference = live rows that would be called vegetation fires without proof  46,759   
+In the checked years, 0.92 % of the detections are NOT vegetation fires (types 1, 2, 3).
+So with 0, about 432 of the 46,759 live detections would get a wrong label (estimate).
+Our choice: NULL = 'not known yet'. The gold table shows these rows on their own line:
+month    type_code  type_label                      data_quality  detections
+-------  ---------  ------------------------------  ------------  ----------
+2026-12  NA         not classified yet (live data)  NRT           46,759    
+
+DEMO 1 OK
+(saved in outputs/demos/demo_1_schema_evolution.txt)

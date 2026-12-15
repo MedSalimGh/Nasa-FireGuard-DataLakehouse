@@ -1,0 +1,66 @@
+# 06_demo_5_history.py --table bronze/fire_detections
+# run on 2026-12-14 06:34 UTC
+DEMO 5 - HISTORY OF bronze/fire_detections
+table s3://lakehouse/bronze/fire_detections | current version 7 | 8 entries in the transaction log
+Each version is one small JSON file in the folder _delta_log/. The log IS the table: it lists the files to read.
+
+--- 1. Every version, with what it did and our comment ----------------------------------------------
+v  when (UTC)      operation     batch                what it did                                     our comment                                                         
+-  --------------  ------------  -------------------  ----------------------------------------------  --------------------------------------------------------------------
+0  12-14 06:29:45  WRITE         nrt_20261214T0042    +47,149 rows, +1 files, mode Append             A new batch is appended. Old files are not touched.                 
+1  12-14 06:29:59  WRITE         std_2025             +1,247,851 rows, +1 files, mode Append          A new batch is appended. Old files are not touched.                 
+2  12-14 06:30:39  WRITE         std_2024             +1,059,409 rows, +1 files, mode Append          A new batch is appended. Old files are not touched.                 
+3  12-14 06:31:19  WRITE         std_2023             +1,782,338 rows, +1 files, mode Append          A new batch is appended. Old files are not touched.                 
+4  12-14 06:32:26  WRITE         corr_2025_SIMULATED  +584 rows, +1 files, mode Append                A new batch is appended. Old files are not touched.                 
+5  12-14 06:33:43  MERGE                              59 rows deleted, 2,307,201 copied, files -2 +2  Erasure by key. The log keeps the join rule only, no coordinate.    
+6  12-14 06:33:59  VACUUM START                       2 old files to delete, 52.3 MB, retention 0 h   The cleaning starts. It is written in the log, so it can be audited.
+7  12-14 06:33:59  VACUUM END                         2 files deleted, status COMPLETED               Old versions that used these files cannot be read any more.         
+
+--- 2. Summary --------------------------------------------------------------------------------------
+operation     times
+------------  -----
+MERGE         1    
+VACUUM END    1    
+VACUUM START  1    
+WRITE         5    
+written by: delta-rs:py-1.6.6
+
+--- 3. One entry in full (the raw content of the log) -----------------------------------------------
+{
+  "clientVersion": "delta-rs.py-1.6.6",
+  "engineInfo": "delta-rs:py-1.6.6",
+  "note": "GDPR erasure REQ-2026-001-SIMULATED",
+  "operation": "MERGE",
+  "operationMetrics": {
+    "execution_time_ms": 1044,
+    "num_output_rows": 2307201,
+    "num_source_rows": 59,
+    "num_target_files_added": 2,
+    "num_target_files_removed": 2,
+    "num_target_files_scanned": 0,
+    "num_target_files_skipped_during_scan": 5,
+    "num_target_rows_copied": 2307201,
+    "num_target_rows_deleted": 59,
+    "num_target_rows_inserted": 0,
+    "num_target_rows_updated": 0,
+    "rewrite_time_ms": 384,
+    "scan_time_ms": 646
+  },
+  "operationParameters": {
+    "matchedPredicates": "[{\"actionType\":\"delete\"}]",
+    "mergePredicate": "t._batch_id = s._batch_id AND t.satellite = s.satellite AND t.acq_date = s.acq_date AND t.acq_time = s.acq_time AND t.latitude = s.latitude AND t.longitude = s.longitude",
+    "notMatchedBySourcePredicates": "[]",
+    "notMatchedPredicates": "[]"
+  },
+  "readVersion": 4,
+  "timestamp": 1797230023824,
+  "version": 5
+}
+
+--- 4. What the history is good for -----------------------------------------------------------------
+- Audit: who wrote what, when, with which batch (our pipeline adds 'batch_id' and 'note' to each commit).
+- Time travel: DeltaTable(path, version=N) reads the table as it was, while the files of version N exist.
+- Debugging: the metrics show how many rows and files each operation touched.
+- Limit: after VACUUM, the log still LISTS the old versions, but their files are gone.
+
+DEMO 5 OK

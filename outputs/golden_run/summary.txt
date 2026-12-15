@@ -1,0 +1,29 @@
+# golden_run.py --yes
+# run on 2026-12-14 06:34 UTC
+GOLDEN RUN - rebuild everything from an empty lakehouse
+#   step                            command                                                         seconds  result  last line of the step                                       
+--  ------------------------------  --------------------------------------------------------------  -------  ------  ------------------------------------------------------------
+1   empty the lakehouse             python scripts/reset_lakehouse.py --yes                         3.0      OK      The lakehouse is empty. The raw files in the landing zone ar
+2   check the raw files             python scripts/01_download_data.py --verify                     0.4      OK      All files match the manifest.                               
+3   pipeline, all real batches      python scripts/run_pipeline.py                                  137.1    OK      PIPELINE OK                                                 
+4   pipeline again (idempotence)    python scripts/run_pipeline.py                                  2.1      OK      0 new files. The lakehouse is up to date.                   
+5   check bronze                    python scripts/02_bronze_ingest.py                              1.7      OK      0 new files. Nothing written: the table version stays 3.    
+6   check silver                    python scripts/03_silver_transform.py                           1.5      OK      SILVER OK                                                   
+7   check gold                      python scripts/04_gold_aggregate.py                             0.5      OK      GOLD OK                                                     
+8   gold: one month alone           python scripts/04_gold_aggregate.py --month 2025-02             9.3      OK      Only the partition 2025-02 was rewritten: True              
+9   demo 1 schema evolution         python scripts/06_demo_1_schema_evolution.py                    7.6      OK      DEMO 1 OK                                                   
+10  build the SIMULATED correction  python scripts/make_correction_batch.py                         0.7      OK      next:  python scripts/06_demo_2_merge_audit.py              
+11  demo 2 MERGE and audit          python scripts/06_demo_2_merge_audit.py                         43.0     OK      DEMO 2 OK                                                   
+12  demo 4 CHECK constraint         python scripts/06_demo_4_check_constraint.py                    4.7      OK      DEMO 4 OK                                                   
+13  demo 6 optimise                 python scripts/06_demo_6_optimize.py                            28.2     OK      DEMO 6 OK                                                   
+14  demo 3 erasure and VACUUM       python scripts/06_demo_3_gdpr_erasure.py                        30.2     OK      DEMO 3 OK                                                   
+15  demo 5 history of silver        python scripts/06_demo_5_history.py                             0.6      OK      DEMO 5 OK                                                   
+16  demo 5 history of bronze        python scripts/06_demo_5_history.py --table bronze/fire_det...  0.6      OK      DEMO 5 OK                                                   
+17  six scenarios                   python scripts/05_run_scenarios.py                              4.7      OK      6 scenario(s) done. SCENARIOS OK                            
+18  catalog                         python scripts/07_build_catalog.py                              16.2     OK      CATALOG OK                                                  
+19  quality report                  python scripts/08_quality_report.py                             0.7      OK      QUALITY REPORT OK                                           
+20  lineage trace                   python scripts/09_trace_lineage.py                              4.6      OK      LINEAGE TRACE OK                                            
+21  lab: concurrent writes          python lab/concurrent_writes.py                                 11.2     OK      CONCURRENCY LAB OK                                          
+
+21 of 21 steps run in 309 seconds (5.1 minutes).
+GOLDEN RUN OK
